@@ -12,7 +12,7 @@ const OWNER_EMAIL = 'azzamfandy6@gmail.com';
 const APP = 'Fayles';
 /** Alamat pengirim email ke pengguna. Aktif otomatis kalau sudah ditambahkan sebagai "Kirim email sebagai" di Gmail pemilik. */
 const SENDER_EMAIL = 'faylesmusic@gmail.com';
-const USERS_HEADER = ['Tanggal daftar', 'Nama', 'Email', 'Login terakhir', 'Jumlah login', 'Perangkat'];
+const USERS_HEADER = ['Tanggal daftar', 'Nama', 'Email', 'Login terakhir', 'Jumlah login', 'Perangkat', 'Foto profil', 'Bio'];
 const AUTH_HEADER = ['Email', 'Salt', 'Hash', 'Token', 'Kode reset', 'Kode berlaku sampai', 'Data aplikasi', 'Percobaan gagal'];
 
 function doGet() { return json_({ ok: true, app: 'fayles-akun' }); }
@@ -71,6 +71,7 @@ function handle_(b) {
     case 'save': return save_(b);
     case 'load': return load_(b);
     case 'logout': return logout_(b);
+    case 'profile': return profile_(b);
     case 'room_create': return roomCreate_(b);
     case 'room_set': return roomSet_(b);
     case 'room_get': return roomGet_(b);
@@ -91,7 +92,12 @@ function sheet_(name, header) {
   }
   return sh;
 }
-const users_ = () => sheet_('Pengguna', USERS_HEADER);
+const users_ = () => {
+  const sh = sheet_('Pengguna', USERS_HEADER);
+  if (sh.getRange(1, 7).getValue() === '') sh.getRange(1, 7, 1, 2).setValues([['Foto profil', 'Bio']]).setFontWeight('bold');
+  return sh;
+};
+const userInfo_ = (u, email) => ({ name: u ? u.v[1] : '', email: email, photo: u ? String(u.v[6] || '') : '', bio: u ? String(u.v[7] || '') : '' });
 const auth_ = () => sheet_('Auth', AUTH_HEADER);
 const norm_ = e => String(e || '').trim().toLowerCase();
 
@@ -159,7 +165,7 @@ function login_(b) {
   auth_().getRange(a.row, 8).setValue(0);
   const u = findUser_(email);
   if (u) users_().getRange(u.row, 4, 1, 2).setValues([[new Date(), Number(u.v[4] || 0) + 1]]);
-  return { ok: true, token: token, user: { name: u ? u.v[1] : '', email: email } };
+  return { ok: true, token: token, user: userInfo_(u, email) };
 }
 
 function forgot_(b) {
@@ -186,12 +192,29 @@ function reset_(b) {
   const salt = Utilities.getUuid(), token = token_();
   auth_().getRange(a.row, 2, 1, 7).setValues([[salt, hash_(salt, b.password), token, '', '', a.v[6], 0]]);
   const u = findUser_(email);
-  return { ok: true, token: token, user: { name: u ? u.v[1] : '', email: email } };
+  return { ok: true, token: token, user: userInfo_(u, email) };
 }
 
 function me_(b) {
   const s = byToken_(b.token);
-  return s ? { ok: true, user: { name: s.name, email: s.email } } : { ok: false, code: 'TOKEN', message: 'Sesi berakhir, silakan masuk lagi.' };
+  return s ? { ok: true, user: userInfo_(s.u, s.email) } : { ok: false, code: 'TOKEN', message: 'Sesi berakhir, silakan masuk lagi.' };
+}
+
+function profile_(b) {
+  const s = byToken_(b.token);
+  if (!s || !s.u) return { ok: false, code: 'TOKEN', message: 'Sesi berakhir, silakan masuk lagi.' };
+  const name = String(b.name || '').trim().slice(0, 60);
+  if (!name) return { ok: false, message: 'Nama wajib diisi.' };
+  const bio = String(b.bio || '').trim().slice(0, 120);
+  let photo = s.u.v[6] || '';
+  if (b.photo === '') photo = '';
+  else if (typeof b.photo === 'string' && b.photo) {
+    if (!/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+\/=]+$/.test(b.photo) || b.photo.length > 45000) return { ok: false, message: 'Foto tidak valid atau terlalu besar.' };
+    photo = b.photo;
+  }
+  users_().getRange(s.u.row, 2).setValue(name);
+  users_().getRange(s.u.row, 7, 1, 2).setValues([[photo, bio]]);
+  return { ok: true, user: { name: name, email: s.email, photo: photo, bio: bio } };
 }
 
 function save_(b) {

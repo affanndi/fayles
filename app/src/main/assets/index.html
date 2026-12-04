@@ -323,6 +323,32 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:15px;heigh
 .sw button.on::after{content:"";position:absolute;inset:-6px;border-radius:50%;border:2px solid var(--ink)}
 .sw span{display:block;font-size:11px;color:var(--mute);text-align:center;margin-top:4px}
 .shx{position:absolute;top:10px;right:10px;transform:rotate(45deg);background:var(--t1)}
+.avbig{width:66px;height:66px;border-radius:50%;flex:none;display:grid;place-items:center;font-weight:800;font-size:26px;background:var(--acc);color:var(--onacc);overflow:hidden;box-shadow:0 0 0 3px var(--bg),0 0 0 5px var(--line)}
+.avbig img,.avs img,.avxl img{width:100%;height:100%;object-fit:cover}
+.avs{width:44px;height:44px;border-radius:50%;flex:none;display:grid;place-items:center;font-weight:800;font-size:17px;background:var(--acc);color:var(--onacc);overflow:hidden}
+.avxl{width:104px;height:104px;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:40px;background:var(--acc);color:var(--onacc);overflow:hidden;margin:6px auto 10px}
+.prof .bio{font-size:13.5px;color:var(--mute);margin:4px 0 0;line-height:1.4}
+.prof .ib{background:var(--t1)}
+.mi .chev{width:18px;height:18px;opacity:.45}
+.mi .ic{width:36px;height:36px;border-radius:11px;display:grid;place-items:center;background:var(--t1);flex:none}
+.mi .ic svg{width:20px;height:20px}
+.subh{display:flex;align-items:center;gap:6px;padding:6px 8px 0}
+.subh h1{margin:0;font-size:26px}
+.grp{font-size:12px;font-weight:800;letter-spacing:.06em;color:var(--faint);margin:24px 20px 8px}
+textarea.ta{width:100%;min-height:80px;padding:12px 14px;border-radius:14px;background:var(--t1);border:1px solid var(--line);color:var(--ink);font:inherit;font-size:15px;resize:none;outline:none}
+textarea.ta:focus{border-color:var(--acc)}
+.rec{position:fixed;inset:0;z-index:88;display:none;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;background:radial-gradient(80% 60% at 50% 40%,color-mix(in srgb,var(--acc) 35%,var(--bg)),var(--bg) 70%)}
+.rec.show{display:flex}
+.rec .x{position:absolute;top:14px;right:14px;background:var(--t1)}
+.orbm{position:relative;width:170px;height:170px;border-radius:50%;display:grid;place-items:center;background:var(--acc);color:var(--onacc);box-shadow:0 20px 60px color-mix(in srgb,var(--acc) 45%,transparent);margin-bottom:26px}
+.orbm svg{width:64px;height:64px}
+.orbm::before,.orbm::after{content:"";position:absolute;inset:-18px;border-radius:50%;border:2px solid var(--acc);opacity:0;animation:ripple 2s ease-out infinite}
+.orbm::after{animation-delay:1s}
+.rec.idle .orbm::before,.rec.idle .orbm::after{animation:none}
+@keyframes ripple{0%{transform:scale(.8);opacity:.7}100%{transform:scale(1.5);opacity:0}}
+.rec h3{margin:0;font-size:24px;letter-spacing:-.02em}
+.rec p{color:var(--mute);margin:6px 0 0;max-width:320px}
+.rec .found{width:min(78vw,280px);aspect-ratio:1;border-radius:22px;object-fit:cover;box-shadow:var(--sh);margin-bottom:18px;background:var(--t2)}
 .chlog{margin:0 4px 14px;padding-left:18px;color:var(--mute);font-size:14px;line-height:1.6}
 .toast{position:fixed;left:50%;top:14px;transform:translate(-50%,-20px);opacity:0;z-index:95;padding:10px 18px;border-radius:999px;font-size:14px;transition:.3s;pointer-events:none;max-width:calc(100% - 32px);text-align:center}
 .toast.show{opacity:1;transform:translate(-50%,0)}
@@ -375,8 +401,10 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:15px;heigh
 <div class="sheet glass" id="sheet"></div>
 <div class="rc" id="rc" aria-label="Recap"></div>
 <div class="auth" id="auth"></div>
+<section class="rec" id="rec" aria-label="Kenali lagu"></section>
 <div class="toast glass" id="toast" role="status"></div>
 <input type="file" id="file" accept="audio/*" multiple hidden>
+<input type="file" id="avf" accept="image/*" hidden>
 <input type="file" id="lrcf" accept=".lrc,.txt,text/plain" hidden>
 
 <script>
@@ -416,6 +444,13 @@ const I={
  eye:`<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z" ${S0}/><circle cx="12" cy="12" r="3" ${S0}/>`,
  shield:`<path d="M12 3 5 6v5.5c0 4.4 3 8 7 9.5 4-1.5 7-5.1 7-9.5V6z" ${S0}/><path d="m9 12 2 2 4-4" ${S0}/>`,
  eq:`<path d="M6 4v16M12 4v16M18 4v16" ${S0}/><circle cx="6" cy="14" r="2" fill="var(--bg)" stroke="currentColor" stroke-width="1.8"/><circle cx="12" cy="8" r="2" fill="var(--bg)" stroke="currentColor" stroke-width="1.8"/><circle cx="18" cy="15" r="2" fill="var(--bg)" stroke="currentColor" stroke-width="1.8"/>`,
+ mic:`<rect x="9" y="3" width="6" height="11" rx="3" ${S0}/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M9 21h6" ${S0}/>`,
+ edit:`<path d="M4 20h4L19 9a2.1 2.1 0 0 0-4-4L4 16z" ${S0}/><path d="m13.5 6.5 4 4" ${S0}/>`,
+ chev:`<path d="m9 6 6 6-6 6" ${S0}/>`,
+ cam:`<path d="M4 8h3l2-2.5h6L17 8h3v11H4z" ${S0}/><circle cx="12" cy="13" r="3.5" ${S0}/>`,
+ chart:`<path d="M5 20V10M12 20V4M19 20v-7" ${S0}/>`,
+ palette:`<path d="M12 3a9 9 0 1 0 0 18c1.1 0 1.6-.8 1.6-1.6 0-1.2-1-1.6-1-2.7 0-1 .8-1.7 1.8-1.7H17a4 4 0 0 0 4-4C21 6.6 17 3 12 3z" ${S0}/><circle cx="7.5" cy="11" r="1.2" fill="currentColor"/><circle cx="10" cy="7" r="1.2" fill="currentColor"/><circle cx="15" cy="7.5" r="1.2" fill="currentColor"/>`,
+ link:`<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1" ${S0}/>`,
  users:`<circle cx="9" cy="8.5" r="3.5" ${S0}/><path d="M2.5 19.5c.9-3.2 3.4-5 6.5-5s5.6 1.8 6.5 5M16 5.2a3.5 3.5 0 0 1 0 6.6M18 14.8c1.8.7 3 2.3 3.5 4.7" ${S0}/>`,
  wa:'<path d="M12 3a9 9 0 0 0-7.8 13.5L3 21l4.6-1.2A9 9 0 1 0 12 3z" fill="#25d366"/><path d="M9 7.8c-.3-.6-.6-.6-.8-.6h-.7c-.2 0-.6.1-.9.4-.3.3-1.2 1.1-1.2 2.8s1.2 3.3 1.4 3.5c.2.2 2.4 3.8 5.9 5.2 2.9 1.1 3.5.9 4.1.9.6-.1 2-.8 2.3-1.6.3-.8.3-1.5.2-1.6-.1-.2-.3-.2-.7-.4l-2.1-1c-.3-.1-.5-.2-.7.2l-1 1.2c-.2.2-.4.2-.7.1-.3-.2-1.3-.5-2.5-1.5-.9-.8-1.5-1.8-1.7-2.1-.2-.3 0-.5.1-.6l.5-.6.3-.5c.1-.2 0-.4 0-.5z" fill="#fff"/>',
  hq:`<rect x="3" y="6" width="18" height="12" rx="3" ${S0}/><path d="M7 9.5v5M10 9.5v5M7 12h3M14.5 9.5h1.5a2 2 0 0 1 0 5h-1.5z" ${S0}/>`,
@@ -573,7 +608,7 @@ function heroH(t,k,i){const src=esc(img(t));return `<div class="hero" role="butt
 function greet(){const h=new Date().getHours();return h<11?'Selamat pagi':h<15?'Selamat siang':h<19?'Selamat sore':'Selamat malam'}
 function vHome(){
  const nm=S.user&&S.user.name?S.user.name.split(' ')[0]:'kamu';
- let o=`<div class="hello"><div class="hi"><h1 class="one">Hi, ${esc(nm)}</h1><p class="sub">${greet()} • mau dengar apa hari ini?</p></div><button class="sbtn glass" data-tab="search" aria-label="Cari lagu">${svg('search')}<span>Cari</span></button></div>`;
+ let o=`<div class="hello"><div class="hi"><h1 class="one">Hi, ${esc(nm)}</h1><p class="sub">${greet()} • mau dengar apa hari ini?</p></div><button class="sbtn glass" data-tab="search" aria-label="Cari lagu">${svg('search')}<span>Cari</span></button><button class="ib glass" data-recog aria-label="Kenali lagu" style="width:46px;height:46px;flex:none">${svg('mic')}</button>${S.user?`<button data-tab="me" aria-label="Akun" style="flex:none;border-radius:50%">${avH(S.user,'avs')}</button>`:''}</div>`;
  if(S.room)o+=roomBar();
  const chips=S.live?(S.home&&S.home.chips||[]):DEMO_CHIPS.map(t=>({title:t,params:t}));
  if(S.homeChip){
@@ -620,10 +655,11 @@ function resH(){
  if(Array.isArray(S.res))return S.res.length?`<div style="margin-top:4px">${listH(S.res)}</div>`:`<div class="empty"><b>Tidak ditemukan</b>Coba kata kunci lain untuk “${esc(S.q)}”.</div>`;
  let o='';
  if(S.searches.length)o+=`<h2>Pencarian terakhir <button data-clrq>Hapus</button></h2><div class="chips" style="padding-top:0">${S.searches.map(s=>`<button class="chip" data-sugg="${esc(s)}">${esc(s)}</button>`).join('')}</div>`;
+ o+=`<div class="menu glass" style="margin-top:16px">${miH('data-recog','mic','Kenali lagu dari suara','Dengarkan lagu di sekitarmu, Fayles tebak judulnya','')}</div><p class="note" style="padding-top:8px">Tips: ingat sepotong liriknya saja? Ketik potongan lirik di kolom cari.</p>`;
  return o+`<h2>Jelajahi</h2><div class="tiles">${MOODS.map(([m,h])=>`<button class="tile" style="--t:${h}" data-sugg="${esc(m)}">${esc(m)}</button>`).join('')}</div>`;
 }
 const suggH=()=>S.sugg.map(s=>`<button class="chip" data-sugg="${esc(s)}">${esc(s)}</button>`).join('');
-const vSearch=()=>`<div class="pad"><h1>Cari</h1></div><form class="search glass" id="sf">${svg('search')}<input id="q" type="search" placeholder="Lagu, artis, album, playlist" autocomplete="off" enterkeyhint="search" value="${esc(S.q)}" aria-label="Kata kunci"><button class="ib" aria-label="Cari">${svg('go')}</button></form><div class="chips" id="sfl">${SF.map(([v,l])=>`<button class="chip ${S.sf===v?'on':''}" data-sf="${v}">${l}</button>`).join('')}</div><div class="chips" id="sugg" style="padding-top:0">${suggH()}</div><div id="res">${resH()}</div>`;
+const vSearch=()=>`<div class="pad"><h1>Cari</h1></div><form class="search glass" id="sf">${svg('search')}<input id="q" type="search" placeholder="Lagu, artis, album, playlist" autocomplete="off" enterkeyhint="search" value="${esc(S.q)}" aria-label="Kata kunci"><button type="button" class="ib" data-recog aria-label="Kenali lagu lewat suara">${svg('mic')}</button><button class="ib" aria-label="Cari">${svg('go')}</button></form><div class="chips" id="sfl">${SF.map(([v,l])=>`<button class="chip ${S.sf===v?'on':''}" data-sf="${v}">${l}</button>`).join('')}</div><div class="chips" id="sugg" style="padding-top:0">${suggH()}</div><div id="res">${resH()}</div>`;
 function libData(){
  const yt=S.ytAcct&&S.ytAcct.loggedIn;
  if(S.libTab==='liked')return S.liked.map(resolveT);
@@ -652,41 +688,59 @@ function statsData(){
  const arr=Object.values(S.plays),ms=arr.reduce((a,x)=>a+(x.ms||0),0),n=arr.reduce((a,x)=>a+(x.n||0),0);
  return{min:Math.round(ms/60000),n,songs:arr.filter(x=>x.ms>20000).length,top:[...arr].sort((a,b)=>(b.ms||0)-(a.ms||0)).slice(0,5)};
 }
+const avH=(u,cls)=>`<span class="${cls}">${u&&u.photo?`<img src="${esc(u.photo)}" alt="">`:esc(u&&u.name?u.name[0].toUpperCase():'F')}</span>`;
+const miH=(attr,ic,title,sub,em)=>`<button class="mi" ${attr}><span class="ic">${ic&&ic[0]==='<'?ic:svg(ic)}</span><span>${title}${sub?`<small>${sub}</small>`:''}</span>${em?`<em>${em}</em>`:''}${svg('chev').replace('<svg','<svg class="chev"')}</button>`;
+const subHead=t=>`<div class="subh"><button class="ib" data-mepage="" aria-label="Kembali">${svg('back')}</button><h1>${t}</h1></div>`;
 function vMe(){
- const u=S.user,st=statsData(),ya=S.ytAcct;
+ const u=S.user,ya=S.ytAcct,pg=S.mePage;
  if(NB&&S.live&&!ya)loadYtAcct();
- let o=`<div class="pad"><h1>Akun</h1></div><div class="prof glass"><span class="av">${esc(u&&u.name?u.name[0].toUpperCase():'F')}</span><div>`;
- o+=u?`<h3>${esc(u.name||'Pengguna Fayles')}</h3><p class="sub one">${esc(u.email)}</p>`:`<h3>Belum masuk</h3><p class="sub">Daftar untuk menyimpan lagu, playlist, dan recap di semua HP.</p>`;
+ if(pg==='act')return vMeAct();
+ if(pg==='play')return subHead('Pemutaran')+`<div class="menu glass" style="margin-top:14px">
+  ${miH('data-qual','hq','Kualitas audio',S.quality==='high'?'Terbaik (bitrate tertinggi)':'Hemat data','Ubah')}
+  ${miH('data-eqs','eq','Equalizer',esc(eqName()),'Atur')}
+  ${miH('data-speeds','clock','Kecepatan putar','',String(S.speed).replace('.',',')+'×')}
+  ${miH('data-sleep','moon','Timer tidur','',S.sleep?sleepLabel():'Mati')}
+  ${miH('data-add','note','Putar file dari HP','File tidak diunggah ke mana pun','')}</div>`;
+ if(pg==='look')return subHead('Tampilan')+`<div class="grp">TEMA</div><div class="pad" style="margin-bottom:6px"><div class="seg" style="display:flex">${[['dark','Gelap'],['light','Terang'],['auto','Otomatis']].map(([v,l])=>`<button style="flex:1" data-theme="${v}" class="${S.theme===v?'on':''}">${l}</button>`).join('')}</div></div><div class="grp">WARNA AKSEN</div><p class="sub pad" style="font-size:13px;margin:0 0 8px">Untuk tombol, tab, dan penanda yang aktif</p><div class="sw">${ACCENTS.map(([v,l,h])=>`<div><button data-acc="${v}" class="${S.accent===v?'on':''}" aria-label="${l}" style="background:${h===null?'linear-gradient(135deg,#0b0b0e 50%,#f2f2f5 50%)':h===-1?'conic-gradient(#ff4f7b,#ffb84d,#4dd2ff,#9b6bff,#ff4f7b)':`hsl(${h} 78% 52%)`}"></button><span>${l}</span></div>`).join('')}</div>`;
+ if(pg==='conn')return subHead('Koneksi')+`<div class="menu glass" style="margin-top:14px">
+  ${miH('data-ytc','yt','YouTube Music',ya&&ya.loggedIn?'Terhubung'+(ya.name?' sebagai '+esc(ya.name):''):'Impor lagu disukai & playlist-mu',ya&&ya.loggedIn?'Putuskan':'Hubungkan')}
+  ${miH('data-spotify','spot','Spotify','Impor playlist lewat link','Impor')}</div>`;
+ if(pg==='priv')return subHead('Privasi & keamanan')+`<div class="menu glass" style="margin-top:14px">
+  <div class="mi"><span class="ic">${svg('shield')}</span><span>Tanpa iklan, tanpa pelacak<small>Sandi disimpan terenkripsi. Data akun hanya untuk fitur Fayles.</small></span></div>
+  ${u?miH('data-chpw','eye','Ganti sandi','Kode dikirim ke '+esc(u.email),''):''}
+  ${miH('data-clrhist','trash','Hapus riwayat & statistik','Tidak bisa dibatalkan','')}</div>`;
+ let o=`<div class="pad"><h1>Akun</h1></div><div class="prof glass">${avH(u,'avbig')}<div>`;
+ o+=u?`<h3>${esc(u.name||'Pengguna Fayles')}</h3><p class="sub one">${esc(u.email)}</p>${u.bio?`<p class="bio">${esc(u.bio)}</p>`:''}`:`<h3>Belum masuk</h3><p class="sub">Daftar untuk menyimpan lagu, playlist, dan recap di semua HP.</p>`;
  o+=`</div></div>`;
  if(!u)o+=`<div class="bar pad" style="margin-top:12px"><button class="btn w" data-auth="register" style="flex:1">Daftar</button><button class="btn g" data-auth="login" style="flex:1">Masuk</button></div>`;
- const ck=monthKey(),pk=prevMonthKey();
- o+=`<h2>Recap bulanan</h2>`;
+ else o+=`<div class="pad" style="margin-top:12px"><button class="btn g full" data-editprof>${svg('edit')} Edit profil</button></div>`;
+ const st=statsData(),ck=monthKey();
+ o+=`<div class="grp">AKTIVITAS</div><div class="menu glass">
+  ${miH('data-mepage="act"','chart','Recap & statistik',`${st.min.toLocaleString('id-ID')} menit • ${st.n} kali putar`,recapData(ck)?'Baru':'')}</div>`;
+ o+=`<div class="grp">MUSIK</div><div class="menu glass">
+  ${miH('data-recog','mic','Kenali lagu','Tebak lagu yang sedang diputar di sekitarmu','')}
+  ${miH('data-roomsheet','users','Putar bareng',S.room?'Aktif • ruang '+esc(S.room.code):'Dengar lagu yang sama bersama teman',S.room?'Aktif':'')}
+  ${miH('data-mepage="conn"','link','Koneksi',ya&&ya.loggedIn?'YouTube Music terhubung':'YouTube Music & Spotify','')}</div>`;
+ o+=`<div class="grp">PENGATURAN</div><div class="menu glass">
+  ${miH('data-mepage="play"','hq','Pemutaran',`${S.quality==='high'?'Kualitas terbaik':'Hemat data'} • EQ ${esc(eqName())}`,'')}
+  ${miH('data-mepage="look"','palette','Tampilan',({dark:'Gelap',light:'Terang',auto:'Otomatis'})[S.theme]+' • aksen '+esc((ACCENTS.find(a=>a[0]===S.accent)||['','Mono'])[1]),'')}
+  ${miH('data-mepage="priv"','shield','Privasi & keamanan','Sandi, riwayat, data','')}</div>`;
+ o+=`<div class="grp">FAYLES</div><div class="menu glass">
+  ${miH('data-info','info','Info & update','Versi terbaru, apa yang baru, saluran WhatsApp','')}
+  ${miH('data-support',svg('heart').replace('var(--f)','none'),'Dukung pengembang','Traktir kopi lewat QRIS','QRIS')}</div>`;
+ if(u)o+=`<div class="menu glass" style="margin-top:14px">${miH('data-logout','out','Keluar','','')}</div>`;
+ o+=`<div class="credit" style="padding-top:30px"><div class="logo" style="margin:0 auto 10px;width:40px;height:40px;border-radius:12px">${svg('logo')}</div>Fayles ${esc(NB&&FaylesNative.version?FaylesNative.version():'web')}<br>Dibuat oleh <b>Affandi Ahnaf Bahtiar</b></div>`;
+ return o;
+}
+function vMeAct(){
+ const st=statsData(),ck=monthKey(),pk=prevMonthKey();
+ let o=subHead('Recap & statistik')+`<div class="grp">RECAP</div>`;
  if(recapData(ck))o+=recapCard(ck,'Recap '+monthName(ck)+' sejauh ini');
  if(recapData(pk))o+=recapCard(pk,'Recap '+monthName(pk));
  {const y=new Date().getFullYear();if(recapData('Y'+y))o+=recapCard('Y'+y,'Recap tahunan '+y);if(recapData('Y'+(y-1)))o+=recapCard('Y'+(y-1),'Recap tahunan '+(y-1))}
  if(!recapData(ck)&&!recapData(pk))o+=`<p class="note" style="padding-top:0">Dengarkan musik beberapa menit, recap-mu muncul di sini. Recap lengkap terbit tiap awal bulan dan bisa dibagikan ke Instagram, WhatsApp, TikTok, dan lainnya.</p>`;
- o+=`<h2>Statistik dengarmu</h2><div class="stats"><div class="stat glass"><b>${st.min.toLocaleString('id-ID')}</b><span>menit</span></div><div class="stat glass"><b>${st.n}</b><span>kali putar</span></div><div class="stat glass"><b>${st.songs}</b><span>lagu</span></div></div>`;
- if(st.top.length){const mx=st.top[0].ms||1;o+=`<h2>Paling sering kamu dengar</h2><div class="top5">${st.top.map((x,i)=>`<div class="r"><i>${i+1}</i><div class="b"><div class="one">${esc(x.title)}</div><div class="m" style="width:${Math.max(6,Math.round((x.ms||0)/mx*100))}%"></div></div><span class="sub" style="font-size:12px">${Math.max(1,Math.round((x.ms||0)/60000))} mnt</span></div>`).join('')}</div>`}
- o+=`<h2>Koneksi</h2><div class="menu glass">
-  <button class="mi" data-ytc>${svg('yt')}<span>YouTube Music<small>${ya&&ya.loggedIn?'Terhubung'+(ya.name?' sebagai '+esc(ya.name):''):'Impor lagu disukai & playlist-mu'}</small></span><em>${ya&&ya.loggedIn?'Putuskan':'Hubungkan'}</em></button>
-  <button class="mi" data-spotify>${svg('spot')}<span>Spotify<small>Impor playlist lewat link</small></span><em>Impor</em></button>
-  <button class="mi" data-roomsheet>${svg('users')}<span>Putar bareng<small>${S.room?'Aktif • ruang '+esc(S.room.code):'Dengar lagu yang sama bersama teman, real-time'}</small></span><em>${S.room?'Kelola':'Mulai'}</em></button></div>`;
- o+=`<h2>Pemutaran</h2><div class="menu glass">
-  <button class="mi" data-qual>${svg('hq')}<span>Kualitas audio<small>${S.quality==='high'?'Terbaik (bitrate tertinggi)':'Hemat data'}</small></span><em>Ubah</em></button>
-  <button class="mi" data-eqs>${svg('eq')}<span>Equalizer<small>${esc(eqName())}</small></span><em>Atur</em></button>
-  <button class="mi" data-speeds>${svg('clock')}<span>Kecepatan putar</span><em>${String(S.speed).replace('.',',')}×</em></button>
-  <button class="mi" data-sleep>${svg('moon')}<span>Timer tidur</span><em>${S.sleep?sleepLabel():'Mati'}</em></button>
-  <button class="mi" data-add>${svg('note')}<span>Putar file dari HP</span></button></div>`;
- o+=`<h2>Tampilan</h2><div class="pad" style="margin-bottom:14px"><div class="seg" style="display:flex">${[['dark','Gelap'],['light','Terang'],['auto','Otomatis']].map(([v,l])=>`<button style="flex:1" data-theme="${v}" class="${S.theme===v?'on':''}">${l}</button>`).join('')}</div></div>`;
- o+=`<p class="sub pad" style="font-size:13px;margin:0 0 8px">Warna aksen (tombol, tab, dan penanda yang aktif)</p><div class="sw">${ACCENTS.map(([v,l,h])=>`<div><button data-acc="${v}" class="${S.accent===v?'on':''}" aria-label="${l}" style="background:${h===null?'linear-gradient(135deg,#0b0b0e 50%,#f2f2f5 50%)':h===-1?'conic-gradient(#ff4f7b,#ffb84d,#4dd2ff,#9b6bff,#ff4f7b)':`hsl(${h} 78% 52%)`}"></button><span>${l}</span></div>`).join('')}</div>`;
- o+=`<h2>Fayles</h2><div class="menu glass">
-  <button class="mi" data-info>${svg('info')}<span>Info & update<small>Versi terbaru, apa yang baru, saluran WhatsApp</small></span><em>Buka</em></button>
-  <button class="mi" data-support>${svg('heart').replace('var(--f)','none')}<span>Dukung pengembang<small>Traktir kopi lewat QRIS</small></span><em>QRIS</em></button></div>`;
- o+=`<h2>Privasi & keamanan</h2><div class="menu glass">
-  <div class="mi">${svg('shield')}<span>Tanpa iklan, tanpa pelacak<small>Sandi disimpan terenkripsi. Data akun hanya untuk fitur Fayles.</small></span></div>
-  <button class="mi" data-clrhist>${svg('trash')}<span>Hapus riwayat & statistik</span></button>
-  ${u?`<button class="mi" data-chpw>${svg('eye')}<span>Ganti sandi<small>Kode dikirim ke ${esc(u.email)}</small></span></button><button class="mi" data-logout>${svg('out')}<span>Keluar</span></button>`:''}</div>`;
- o+=`<div class="credit" style="padding-top:30px"><div class="logo" style="margin:0 auto 10px;width:40px;height:40px;border-radius:12px">${svg('logo')}</div>Fayles ${esc(NB&&FaylesNative.version?FaylesNative.version():'web')}<br>Dibuat oleh <b>Affandi Ahnaf Bahtiar</b></div>`;
+ o+=`<div class="grp">STATISTIK</div><div class="stats"><div class="stat glass"><b>${st.min.toLocaleString('id-ID')}</b><span>menit</span></div><div class="stat glass"><b>${st.n}</b><span>kali putar</span></div><div class="stat glass"><b>${st.songs}</b><span>lagu</span></div></div>`;
+ if(st.top.length){const mx=st.top[0].ms||1;o+=`<div class="grp">PALING SERING KAMU DENGAR</div><div class="top5">${st.top.map((x,i)=>`<div class="r"><i>${i+1}</i><div class="b"><div class="one">${esc(x.title)}</div><div class="m" style="width:${Math.max(6,Math.round((x.ms||0)/mx*100))}%"></div></div><span class="sub" style="font-size:12px">${Math.max(1,Math.round((x.ms||0)/60000))} mnt</span></div>`).join('')}</div>`}
  return o;
 }
 function vColl(){
@@ -916,6 +970,40 @@ const EQ_P=['Normal','Bass','Vokal','Treble','Pop','Rock','Akustik','Elektronik'
 function eqName(){return EQ_P[S.eq]||'Normal'}
 function eqSheet(){openSheet(`<h4>Equalizer</h4><p class="sub">Atur karakter suara. Berlaku untuk semua lagu.</p><div class="menu glass">${EQ_P.map((n,i)=>`<button class="mi" data-eq="${i}">${svg('eq')}<span>${n}</span>${S.eq===i?'<em>Aktif</em>':''}</button>`).join('')}</div>`)}
 function qualSheet(){openSheet(`<h4>Kualitas audio</h4><div class="menu glass"><button class="mi" data-q="high">${svg('hq')}<span>Terbaik<small>Bitrate tertinggi yang tersedia (Opus/AAC hingga ±160 kbps)</small></span>${S.quality==='high'?'<em>Aktif</em>':''}</button><button class="mi" data-q="data">${svg('hq')}<span>Hemat data<small>Bitrate lebih rendah, cocok untuk kuota terbatas</small></span>${S.quality==='data'?'<em>Aktif</em>':''}</button></div>`)}
+/* ---------- edit profil ---------- */
+let profDraft={};
+function updAvPrev(){const e=$('#avprev');if(e)e.outerHTML=avH({name:$('#pfName')?.value||S.user.name,photo:profDraft.photo},'avxl').replace('<span','<span id="avprev"');const d=$('[data-avdel]');if(d)d.style.display=profDraft.photo?'':'none'}
+function profSheet(){if(!S.user){showAuth('login');return}const u=S.user;profDraft={photo:u.photo||''};
+ openSheet(`<h4>Edit profil</h4>${avH(u,'avxl').replace('<span','<span id="avprev"')}<div class="bar" style="justify-content:center;margin-bottom:14px"><button class="btn g" data-avpick>${svg('cam')} Ganti foto</button><button class="btn g" data-avdel style="${u.photo?'':'display:none'}">${svg('trash')} Hapus</button></div>
+ <label class="sub" style="font-size:13px" for="pfName">Nama</label><div class="inp" style="margin:6px 0 12px"><input id="pfName" maxlength="60" value="${esc(u.name||'')}" autocomplete="name"></div>
+ <label class="sub" style="font-size:13px" for="pfBio">Bio <span style="opacity:.6">(opsional)</span></label><textarea class="ta" id="pfBio" maxlength="120" placeholder="Contoh: pendengar setia lagu galau 🎧" style="margin-top:6px">${esc(u.bio||'')}</textarea>
+ <p class="sub" style="font-size:12.5px;margin:6px 0 14px">Email: ${esc(u.email)}</p><button class="btn w full" data-profsave>Simpan</button>`);
+ $('#pfName').addEventListener('input',()=>{if(!profDraft.photo)updAvPrev()});
+}
+$('#avf').addEventListener('change',e=>{const f=e.target.files[0];e.target.value='';if(!f)return;const im=new Image();im.onload=()=>{const c=document.createElement('canvas'),z=192;c.width=c.height=z;const k=Math.min(im.width,im.height),x=c.getContext('2d');x.drawImage(im,(im.width-k)/2,(im.height-k)/2,k,k,0,0,z,z);let q=.82,u=c.toDataURL('image/jpeg',q);while(u.length>40000&&q>.3){q-=.1;u=c.toDataURL('image/jpeg',q)}profDraft.photo=u;updAvPrev();URL.revokeObjectURL(im.src)};im.onerror=()=>toast('Gambar tidak bisa dibuka');im.src=URL.createObjectURL(f)});
+async function saveProfile(){const name=$('#pfName').value.trim(),bio=$('#pfBio').value.trim(),b=$('[data-profsave]');
+ if(name.length<2){toast('Nama minimal 2 huruf');$('#pfName').focus();return}
+ b.disabled=true;b.textContent='Menyimpan…';
+ const body={action:'profile',token:S.tok,name,bio};if(profDraft.photo!==(S.user.photo||''))body.photo=profDraft.photo;
+ const r=await acct(body);b.disabled=false;b.textContent='Simpan';
+ if(r&&r.ok){S.user={...S.user,...r.user};LS.set('user',S.user);closeSheet();render();toast('Profil diperbarui')}
+ else if(r&&r.code==='TOKEN'){closeSheet();logout()}
+ else toast(r&&r.message||'Gagal menyimpan profil')}
+
+/* ---------- kenali lagu ---------- */
+let recRes=null;
+function recView(st,o){const x=`<button class="ib x" data-recx aria-label="Tutup">${svg('plus').replace('<svg','<svg style="transform:rotate(45deg)"')}</button>`;const el=$('#rec');
+ if(st==='rec'||st==='match'||st==='start'){el.classList.remove('idle');el.innerHTML=x+`<div class="orbm">${svg('mic')}</div><h3>${st==='match'?'Mencocokkan…':'Mendengarkan…'}</h3><p>${st==='match'?'Sebentar, sedang mencari judul lagunya':'Dekatkan HP ke sumber suara. Biarkan lagu terdengar jelas'+(o&&o.p!=null?' • '+Math.round(o.p*100)+'%':'')}</p>`}
+ else if(o&&o.ok){el.classList.add('idle');el.innerHTML=x+`<img class="found" src="${esc(o.cover?img({thumb:o.cover}):'')}" alt="" onerror="this.style.visibility='hidden'"><p style="margin:0 0 2px;font-size:13px;letter-spacing:.06em;font-weight:800">KETEMU!</p><h3>${esc(o.title)}</h3><p>${esc(o.artist)}</p><div class="bar" style="margin-top:20px;justify-content:center"><button class="btn w" data-recplay>${svg('play')} Putar</button><button class="btn g" data-recagain>${svg('mic')} Lagi</button></div>`}
+ else{el.classList.add('idle');el.innerHTML=x+`<div class="orbm" style="opacity:.55">${svg('mic')}</div><h3>Belum ketemu</h3><p>${esc(o&&o.message||'Lagu tidak dikenali. Coba lagi lebih dekat ke sumber suara.')}</p><div class="bar" style="margin-top:20px;justify-content:center"><button class="btn w" data-recagain>${svg('mic')} Coba lagi</button></div>`}}
+function openRec(){if(!NB||!FaylesNative.recognize){toast('Kenali lagu tersedia di aplikasi Android');return}$('#rec').classList.add('show');startRec()}
+function startRec(){recRes=null;recView('start');try{FaylesNative.recognize()}catch{recView('done',{ok:false})}}
+function closeRec(){$('#rec').classList.remove('show');if(NB&&FaylesNative.cancelRecognize)try{FaylesNative.cancelRecognize()}catch{}}
+window.faylesRec=o=>{if(!$('#rec').classList.contains('show'))return;if(o.state==='done'){recRes=o.ok?o:null;if(o.ok){const h=LS.get('recog',[]);h.unshift({title:o.title,artist:o.artist,cover:o.cover,at:Date.now()});LS.set('recog',h.slice(0,30))}}recView(o.state,o)};
+async function playRecResult(){if(!recRes)return;const q=recRes.title+' '+recRes.artist;closeRec();toast('Mencari “'+recRes.title+'”…');
+ try{const r=await api('api/search?q='+encodeURIComponent(q)+'&f=songs');const list=Array.isArray(r)?r.filter(x=>x.id):[];if(list.length){playList(list,0);return}}catch{}
+ S.tab='search';S.coll=null;S.mePage=null;S.q=q;render();doSearch()}
+
 function chpwSheet(){openSheet(`<h4>Ganti sandi</h4><p class="sub">Kami kirim kode ke ${esc(S.user.email)} untuk membuat sandi baru.</p><button class="btn w full" data-chpwgo>Kirim kode</button>`)}
 
 /* ---------- recap bulanan ---------- */
@@ -1038,7 +1126,7 @@ function roomApply(r){const st=r.state;if(!st||!st.id)return;S.room.host=r.host;
 }
 /* ---------- info, dukung, kecepatan ---------- */
 const WA_CH='https://whatsapp.com/channel/0029VbDzlnnDuMRoB9sGkR2l';
-const CHANGELOG=['Tema awal terang + 9 pilihan warna aksen','Lirik layar penuh dengan kontrol pemutar','Putar bareng teman secara real-time','Recap tahunan','Beranda baru: sapaan, album & single terbaru, jelajahi suasana','Pengaturan, playlist, dan login tidak hilang lagi saat aplikasi ditutup','Kecepatan putar, dukung pengembang, info update'];
+const CHANGELOG=['Kenali lagu: dengarkan lagu di sekitarmu, Fayles tebak judulnya','Edit profil: foto, nama, dan bio','Halaman Akun lebih rapi: Aktivitas, Musik, Pengaturan','Tema awal terang + 9 pilihan warna aksen','Lirik layar penuh dengan kontrol pemutar','Putar bareng teman secara real-time','Recap tahunan','Beranda baru: sapaan, album & single terbaru, jelajahi suasana','Pengaturan, playlist, dan login tidak hilang lagi saat aplikasi ditutup','Kecepatan putar, dukung pengembang, info update'];
 function infoSheet(){const v=NB&&FaylesNative.version?FaylesNative.version():'web';openSheet(`<h4>Info & update</h4><p class="sub">Fayles ${esc(v)} • dibuat oleh Affandi Ahnaf Bahtiar</p><b style="margin:0 4px">Apa yang baru</b><ul class="chlog">${CHANGELOG.map(x=>`<li>${esc(x)}</li>`).join('')}</ul><div class="bar" style="flex-direction:column;align-items:stretch"><a class="btn w" href="${WA_CH}" style="text-decoration:none">${svg('wa')} Gabung saluran WhatsApp Fayles</a><button class="btn g" data-chkupd>Cek pembaruan aplikasi</button></div><p class="sub" style="font-size:12.5px;margin-top:12px">Info update, tips, dan pengumuman Fayles dibagikan lewat saluran WhatsApp.</p>`)}
 function supportSheet(){openSheet(`<h4>Dukung pengembang</h4><p class="sub">Fayles gratis dan tanpa iklan. Kalau kamu suka, traktir kopi untuk Affandi lewat QRIS di bawah. Bisa dibayar dengan m-banking atau e-wallet apa pun.</p><img class="qris" src="qris.jpg" alt="QRIS Affanstore untuk mendukung pengembang Fayles"><p class="sub" style="text-align:center;font-size:13px">Terima kasih banyak atas dukunganmu!</p>`)}
 function speedSheet(){openSheet(`<h4>Kecepatan putar</h4><div class="menu glass">${[0.75,1,1.25,1.5].map(v=>`<button class="mi" data-spd="${v}">${svg('clock')}<span>${String(v).replace('.',',')}×${v===1?' (normal)':''}</span>${S.speed===v?'<em>Aktif</em>':''}</button>`).join('')}</div>`)}
@@ -1051,7 +1139,7 @@ function toggleLike(t){
  if(S.ytAcct&&S.ytAcct.loggedIn&&isYt(t))api(`api/like?id=${encodeURIComponent(t.id)}&on=${on?1:0}`).catch(()=>{});
  toast(on?'Ditambahkan ke Disukai':'Dihapus dari Disukai');
 }
-function go(tab){S.coll=null;S.tab=tab;render();window.scrollTo(0,0)}
+function go(tab){S.coll=null;S.mePage=null;S.tab=tab;render();window.scrollTo(0,0)}
 document.addEventListener('click',e=>{
  const g=e.target.closest('button,a[data-x],[data-l],[data-t],[data-qi],[data-recap],[data-c],[data-pl]');if(!g)return;const d=g.dataset;
  if(d.eye){const i=$('#'+d.eye);if(i)i.type=i.type==='password'?'text':'password';return}
@@ -1090,6 +1178,15 @@ document.addEventListener('click',e=>{
  if(d.theme){S.theme=d.theme;LS.set('theme',d.theme);applyTheme();render();return}
  if('logout' in d){logout();return}
  if('chpw' in d){chpwSheet();return}
+ if('mepage' in d){S.mePage=d.mepage||null;render();window.scrollTo(0,0);return}
+ if('editprof' in d){profSheet();return}
+ if('avpick' in d){$('#avf').click();return}
+ if('avdel' in d){profDraft.photo='';updAvPrev();return}
+ if('profsave' in d){saveProfile();return}
+ if('recog' in d){openRec();return}
+ if('recagain' in d){startRec();return}
+ if('recx' in d){closeRec();return}
+ if('recplay' in d){playRecResult();return}
  if('chpwgo' in d){acct({action:'forgot',email:S.user.email});authEmail=S.user.email;closeSheet();showAuth('reset');return}
  if('sleep' in d){sleepSheet();return}
  if(d.slp){S.sleep=d.slp==='off'?null:d.slp==='end'?'end':Date.now()+(+d.slp)*60000;if(NB)FaylesNative.setSleep(d.slp==='off'?0:d.slp==='end'?-1:(+d.slp)*60000);closeSheet();toast(S.sleep?'Timer tidur: '+sleepLabel():'Timer tidur dimatikan');if(S.tab==='me')render();return}
@@ -1147,7 +1244,7 @@ $('#file').addEventListener('change',e=>{
 });
 $('#lrcf').addEventListener('change',async e=>{const f=e.target.files[0];if(!f||!cur())return;const tx=await f.text(),s=parseLRC(tx);if(s.length){cur().lyrics=s;S.lyr={sync:s}}else S.lyr={plain:tx.split(/\r?\n/)};rPane();e.target.value=''});
 window.faylesCmd=c=>{if(c==='toggle')toggle();else if(c==='next')next();else if(c==='prev')prev();else if(c==='pause')E.pause()};
-window.faylesBack=()=>{if($('#lf').classList.contains('show')){closeLf();return true}if($('#auth').classList.contains('show')){if(authMode==='forgot'||authMode==='reset'){showAuth('login');return true}return false}if($('#rc').classList.contains('show')){closeRecap();return true}if($('#sheet').classList.contains('show')){closeSheet();return true}if($('#np').classList.contains('open')){closeNp();return true}if(S.coll){S.coll=null;render();return true}if(S.tab!=='home'){go('home');return true}return false};
+window.faylesBack=()=>{if($('#lf').classList.contains('show')){closeLf();return true}if($('#auth').classList.contains('show')){if(authMode==='forgot'||authMode==='reset'){showAuth('login');return true}return false}if($('#rc').classList.contains('show')){closeRecap();return true}if($('#sheet').classList.contains('show')){closeSheet();return true}if($('#np').classList.contains('open')){closeNp();return true}if($('#rec').classList.contains('show')){closeRec();return true}if(S.coll){S.coll=null;render();return true}if(S.tab==='me'&&S.mePage){S.mePage=null;render();window.scrollTo(0,0);return true}if(S.tab!=='home'){go('home');return true}return false};
 window.faylesResume=()=>{drain();if(NB&&!S.nativeQ)restoreNative();else if(NB)try{faylesPlayer(JSON.parse(FaylesNative.getState()))}catch{}};
 addEventListener('resize',movePill);
 addEventListener('visibilitychange',()=>{if(document.hidden){if(mode()==='native')drain();saveStats()}});

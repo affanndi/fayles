@@ -364,6 +364,46 @@ public class MainActivity extends Activity {
 
     private void cb(String fn, String json) { toUi(fn, json); }
 
+    // ---------- kenali lagu ----------
+    private static final int REQ_MIC = 9;
+    private boolean recBusy;
+
+    private void startRecognize() {
+        if (recBusy) return;
+        if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO}, REQ_MIC);
+            return;
+        }
+        recBusy = true;
+        Recognizer.cancel = false;
+        new Thread(() -> {
+            String out;
+            try {
+                final long[] last = {0};
+                short[] pcm = Recognizer.record(10, p -> {
+                    long now = System.currentTimeMillis();
+                    if (now - last[0] > 200) { last[0] = now; toUi("faylesRec", "{\"state\":\"rec\",\"p\":" + p + "}"); }
+                });
+                toUi("faylesRec", "{\"state\":\"match\"}");
+                out = Recognizer.identify(pcm).put("state", "done").toString();
+            } catch (Exception e) {
+                try { out = new JSONObject().put("state", "done").put("ok", false).put("message", String.valueOf(e.getMessage())).toString(); }
+                catch (Exception x) { out = "{\"state\":\"done\",\"ok\":false}"; }
+            }
+            recBusy = false;
+            toUi("faylesRec", out);
+        }).start();
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int req, String[] perms, int[] res) {
+        super.onRequestPermissionsResult(req, perms, res);
+        if (req == REQ_MIC) {
+            if (res.length > 0 && res[0] == PackageManager.PERMISSION_GRANTED) startRecognize();
+            else toUi("faylesRec", "{\"state\":\"done\",\"ok\":false,\"message\":\"Izin mikrofon diperlukan untuk mengenali lagu.\"}");
+        }
+    }
+
     private File kvFile(String key) {
         if (key == null || !key.matches("[\\w.-]{1,60}")) return null;
         File dir = new File(getFilesDir(), "kv");
@@ -445,6 +485,8 @@ public class MainActivity extends Activity {
             } catch (Exception ignored) { }
         }
         @JavascriptInterface public void setSpeed(float s) { main.post(() -> { if (controller != null) controller.setPlaybackSpeed(Math.max(0.5f, Math.min(2f, s))); }); }
+        @JavascriptInterface public void recognize() { main.post(MainActivity.this::startRecognize); }
+        @JavascriptInterface public void cancelRecognize() { Recognizer.cancel = true; }
         @JavascriptInterface public void checkUpdateNow() { new Thread(() -> checkUpdate(true)).start(); }
 
         // --- lain-lain ---
