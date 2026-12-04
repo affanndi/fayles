@@ -197,7 +197,7 @@ final class LocalServer {
         URL url;
         try { url = new URL(u); } catch (Exception e) { json(out, 400, "{\"error\":\"url\"}"); return; }
         String host = url.getHost();
-        if (!host.matches("(.*\\.)?(ytimg\\.com|googleusercontent\\.com|ggpht\\.com)")) { json(out, 403, "{\"error\":\"host\"}"); return; }
+        if (!host.matches("(.*\\.)?(ytimg\\.com|googleusercontent\\.com|ggpht\\.com|scdn\\.co|spotifycdn\\.com)")) { json(out, 403, "{\"error\":\"host\"}"); return; }
         HttpURLConnection c = (HttpURLConnection) url.openConnection();
         c.setConnectTimeout(15000);
         c.setReadTimeout(20000);

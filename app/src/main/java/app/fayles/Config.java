@@ -58,6 +58,8 @@ final class Config {
             JSONObject j = new JSONObject(s);
             String w = j.optString("webRemixVersion", "");
             if (!w.isEmpty()) Yt.WEB_VER = w;
+            String acc = j.optString("accountApi", "");
+            if (acc.startsWith("https://script.google.com/")) Yt.ACCOUNT_API = acc;
             String p = j.optString("searchSongsParams", "");
             if (!p.isEmpty()) Yt.SEARCH_PARAMS = p;
             JSONArray pc = j.optJSONArray("playerClients");

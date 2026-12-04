@@ -1,0 +1,259 @@
+/**
+ * Fayles — server akun (Google Apps Script + Google Sheets)
+ * Dibuat oleh Affandi Ahnaf Bahtiar
+ *
+ * - Daftar, masuk, lupa sandi (kode dikirim ke email pengguna), sinkron data.
+ * - Sandi TIDAK PERNAH disimpan apa adanya: yang disimpan hanya hash + salt.
+ * - Setiap pendaftaran baru: pemilik mendapat email berisi lampiran Excel (.xlsx) data pengguna.
+ *
+ * Cara pasang ada di README.md bagian "Server akun".
+ */
+const OWNER_EMAIL = 'azzamfandy6@gmail.com';
+const APP = 'Fayles';
+const USERS_HEADER = ['Tanggal daftar', 'Nama', 'Email', 'Login terakhir', 'Jumlah login', 'Perangkat'];
+const AUTH_HEADER = ['Email', 'Salt', 'Hash', 'Token', 'Kode reset', 'Kode berlaku sampai', 'Data aplikasi', 'Percobaan gagal'];
+
+function doGet() { return json_({ ok: true, app: 'fayles-akun' }); }
+
+function doPost(e) {
+  let res;
+  try {
+    const body = verify_(JSON.parse(e.postData.contents));
+    const lock = LockService.getScriptLock();
+    lock.waitLock(20000);
+    try { res = handle_(body); } finally { lock.releaseLock(); }
+  } catch (err) {
+    res = { ok: false, message: String(err && err.message || err) };
+  }
+  return json_(res);
+}
+
+/**
+ * Memastikan permintaan benar-benar dari aplikasi Fayles: ditandatangani HMAC-SHA256 dengan
+ * APP_SECRET (Project Settings > Script properties) dan cap waktu maksimal 10 menit.
+ */
+function verify_(env) {
+  if (!env || typeof env.p !== 'string') throw new Error('Permintaan tidak valid');
+  const secret = PropertiesService.getScriptProperties().getProperty('APP_SECRET');
+  if (secret) {
+    const ts = Number(env.ts || 0);
+    if (Math.abs(Date.now() - ts) > 10 * 60000) throw new Error('Permintaan kedaluwarsa, periksa jam HP');
+    const raw = Utilities.computeHmacSha256Signature(ts + '.' + env.p, secret, Utilities.Charset.UTF_8);
+    const hex = raw.map(b => ('0' + (b & 0xff).toString(16)).slice(-2)).join('');
+    if (hex !== String(env.sig || '')) throw new Error('Permintaan ditolak');
+    const cache = CacheService.getScriptCache(), k = 'sig:' + env.sig;
+    if (cache.get(k)) throw new Error('Permintaan ganda ditolak');
+    cache.put(k, '1', 900);
+  }
+  return JSON.parse(env.p);
+}
+
+/** Batas sederhana: maksimal 40 pendaftaran per jam. */
+function rateOk_(name, max) {
+  const cache = CacheService.getScriptCache(), k = 'rate:' + name + ':' + new Date().getHours();
+  const n = Number(cache.get(k) || 0);
+  if (n >= max) return false;
+  cache.put(k, String(n + 1), 3600);
+  return true;
+}
+
+function json_(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
+
+function handle_(b) {
+  switch (b.action) {
+    case 'register': return register_(b);
+    case 'login': return login_(b);
+    case 'forgot': return forgot_(b);
+    case 'reset': return reset_(b);
+    case 'me': return me_(b);
+    case 'save': return save_(b);
+    case 'load': return load_(b);
+    case 'logout': return logout_(b);
+    default: return { ok: false, message: 'Aksi tidak dikenal' };
+  }
+}
+
+// ---------- lembar ----------
+function sheet_(name, header) {
+  const ss = SpreadsheetApp.getActive();
+  let sh = ss.getSheetByName(name);
+  if (!sh) {
+    sh = ss.insertSheet(name);
+    sh.appendRow(header);
+    sh.setFrozenRows(1);
+    sh.getRange(1, 1, 1, header.length).setFontWeight('bold');
+    if (name === 'Auth') sh.hideSheet();
+  }
+  return sh;
+}
+const users_ = () => sheet_('Pengguna', USERS_HEADER);
+const auth_ = () => sheet_('Auth', AUTH_HEADER);
+const norm_ = e => String(e || '').trim().toLowerCase();
+
+function findRow_(sh, col, value) {
+  const v = sh.getDataRange().getValues();
+  for (let i = 1; i < v.length; i++) if (String(v[i][col]) === value) return { row: i + 1, v: v[i] };
+  return null;
+}
+const findAuth_ = email => findRow_(auth_(), 0, email);
+const findUser_ = email => findRow_(users_(), 2, email);
+
+function byToken_(token) {
+  if (!token) return null;
+  const a = findRow_(auth_(), 3, String(token));
+  if (!a) return null;
+  const u = findUser_(a.v[0]);
+  return { a: a, u: u, email: a.v[0], name: u ? u.v[1] : '' };
+}
+
+// ---------- keamanan ----------
+function hash_(salt, pass) {
+  let h = salt + ':' + pass;
+  for (let i = 0; i < 1000; i++) {
+    h = Utilities.base64Encode(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, h + salt));
+  }
+  return h;
+}
+const token_ = () => Utilities.getUuid() + Utilities.getUuid().replace(/-/g, '');
+const validEmail_ = e => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(e);
+const validPass_ = p => typeof p === 'string' && p.length >= 8 && /[A-Za-z]/.test(p) && /\d/.test(p);
+
+// ---------- aksi ----------
+function register_(b) {
+  const email = norm_(b.email), name = String(b.name || '').trim().slice(0, 60);
+  if (!name) return { ok: false, code: 'NAME', message: 'Nama wajib diisi.' };
+  if (!validEmail_(email)) return { ok: false, code: 'EMAIL', message: 'Format email tidak valid.' };
+  if (!validPass_(b.password)) return { ok: false, code: 'WEAK', message: 'Sandi minimal 8 karakter dan berisi huruf serta angka.' };
+  if (findAuth_(email)) return { ok: false, code: 'EXISTS', message: 'Email ini sudah terdaftar. Silakan masuk.' };
+  if (!rateOk_('register', 40)) return { ok: false, code: 'RATE', message: 'Pendaftaran sedang ramai. Coba lagi sebentar lagi.' };
+  const salt = Utilities.getUuid(), token = token_(), now = new Date();
+  auth_().appendRow([email, salt, hash_(salt, b.password), token, '', '', '', 0]);
+  users_().appendRow([now, name, email, now, 1, String(b.device || '').slice(0, 80)]);
+  try { notifyOwner_(name, email, now); } catch (e) { console.error(e); }
+  try {
+    MailApp.sendEmail({
+      to: email, name: APP, subject: 'Selamat datang di Fayles',
+      htmlBody: mail_('Halo ' + esc_(name) + '!', 'Akun Fayles-mu sudah aktif. Selamat mendengarkan musik tanpa iklan.')
+    });
+  } catch (e) { console.error(e); }
+  return { ok: true, token: token, user: { name: name, email: email } };
+}
+
+function login_(b) {
+  const email = norm_(b.email);
+  const a = findAuth_(email);
+  if (!a) return { ok: false, code: 'NOT_FOUND', message: 'Email ini belum terdaftar.' };
+  const fails = Number(a.v[7] || 0);
+  if (fails >= 10) return { ok: false, code: 'LOCKED', message: 'Terlalu banyak percobaan. Atur ulang sandi lewat "Lupa sandi".' };
+  if (hash_(a.v[1], String(b.password || '')) !== a.v[2]) {
+    auth_().getRange(a.row, 8).setValue(fails + 1);
+    return { ok: false, code: 'WRONG', message: 'Sandi salah.' };
+  }
+  let token = a.v[3];
+  if (!token) { token = token_(); auth_().getRange(a.row, 4).setValue(token); }
+  auth_().getRange(a.row, 8).setValue(0);
+  const u = findUser_(email);
+  if (u) users_().getRange(u.row, 4, 1, 2).setValues([[new Date(), Number(u.v[4] || 0) + 1]]);
+  return { ok: true, token: token, user: { name: u ? u.v[1] : '', email: email } };
+}
+
+function forgot_(b) {
+  const email = norm_(b.email);
+  const a = findAuth_(email);
+  if (a && rateOk_('forgot:' + email, 5)) {
+    const code = String(Math.floor(100000 + Math.random() * 900000));
+    auth_().getRange(a.row, 5, 1, 2).setValues([[code, new Date(Date.now() + 15 * 60000)]]);
+    MailApp.sendEmail({
+      to: email, name: APP, subject: 'Kode atur ulang sandi Fayles: ' + code,
+      htmlBody: mail_('Kode atur ulang sandi', 'Masukkan kode ini di aplikasi Fayles untuk membuat sandi baru. Berlaku 15 menit.<div style="font-size:34px;font-weight:800;letter-spacing:8px;margin:18px 0">' + code + '</div>Kalau kamu tidak meminta ini, abaikan email ini.')
+    });
+  }
+  // Jawaban sama walau email tidak terdaftar, supaya daftar email tidak bisa ditebak.
+  return { ok: true, info: 'sent' };
+}
+
+function reset_(b) {
+  const email = norm_(b.email);
+  const a = findAuth_(email);
+  if (!a || !a.v[4] || String(a.v[4]) !== String(b.code || '').trim()) return { ok: false, code: 'CODE', message: 'Kode salah.' };
+  if (new Date(a.v[5]).getTime() < Date.now()) return { ok: false, code: 'EXPIRED', message: 'Kode sudah kedaluwarsa. Minta kode baru.' };
+  if (!validPass_(b.password)) return { ok: false, code: 'WEAK', message: 'Sandi minimal 8 karakter dan berisi huruf serta angka.' };
+  const salt = Utilities.getUuid(), token = token_();
+  auth_().getRange(a.row, 2, 1, 7).setValues([[salt, hash_(salt, b.password), token, '', '', a.v[6], 0]]);
+  const u = findUser_(email);
+  return { ok: true, token: token, user: { name: u ? u.v[1] : '', email: email } };
+}
+
+function me_(b) {
+  const s = byToken_(b.token);
+  return s ? { ok: true, user: { name: s.name, email: s.email } } : { ok: false, code: 'TOKEN', message: 'Sesi berakhir, silakan masuk lagi.' };
+}
+
+function save_(b) {
+  const s = byToken_(b.token);
+  if (!s) return { ok: false, code: 'TOKEN' };
+  const data = String(b.data || '');
+  if (data.length > 45000) return { ok: false, message: 'Data terlalu besar' };
+  auth_().getRange(s.a.row, 7).setValue(data);
+  return { ok: true };
+}
+
+function load_(b) {
+  const s = byToken_(b.token);
+  if (!s) return { ok: false, code: 'TOKEN' };
+  return { ok: true, data: String(s.a.v[6] || '') };
+}
+
+function logout_(b) {
+  const s = byToken_(b.token);
+  if (s) auth_().getRange(s.a.row, 4).setValue('');
+  return { ok: true };
+}
+
+// ---------- email ----------
+function esc_(s) { return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+
+function mail_(title, body) {
+  return '<div style="font-family:Arial,sans-serif;background:#0b0b0b;padding:28px"><div style="max-width:460px;margin:auto;background:#fff;border-radius:18px;padding:28px;color:#111">' +
+    '<div style="font-size:22px;font-weight:800;letter-spacing:-.5px">Fayles</div>' +
+    '<h2 style="margin:18px 0 8px">' + title + '</h2><div style="font-size:15px;line-height:1.55">' + body + '</div>' +
+    '<p style="margin-top:26px;font-size:12px;color:#777">Dibuat oleh Affandi Ahnaf Bahtiar</p></div></div>';
+}
+
+function usersXlsx_() {
+  const vals = users_().getDataRange().getValues();
+  const tmp = SpreadsheetApp.create('Fayles - Data Pengguna');
+  tmp.getSheets()[0].getRange(1, 1, vals.length, vals[0].length).setValues(vals);
+  SpreadsheetApp.flush();
+  const blob = UrlFetchApp.fetch('https://docs.google.com/spreadsheets/d/' + tmp.getId() + '/export?format=xlsx', {
+    headers: { Authorization: 'Bearer ' + ScriptApp.getOAuthToken() }
+  }).getBlob().setName('Fayles-Data-Pengguna.xlsx');
+  DriveApp.getFileById(tmp.getId()).setTrashed(true);
+  return blob;
+}
+
+function notifyOwner_(name, email, when) {
+  const total = Math.max(0, users_().getLastRow() - 1);
+  MailApp.sendEmail({
+    to: OWNER_EMAIL, name: APP + ' (server akun)',
+    subject: 'Pengguna baru Fayles: ' + name + ' (total ' + total + ')',
+    htmlBody: mail_('Ada pengguna baru', 'Nama: <b>' + esc_(name) + '</b><br>Email: <b>' + esc_(email) + '</b><br>Waktu: ' + when.toLocaleString('id-ID') +
+      '<br><br>Total pengguna: <b>' + total + '</b>.<br>Data lengkap ada di lampiran Excel dan di spreadsheet ini:<br><a href="' + SpreadsheetApp.getActive().getUrl() + '">Buka spreadsheet</a>'),
+    attachments: [usersXlsx_()]
+  });
+}
+
+/** Jalankan manual dari editor untuk mengirim laporan Excel kapan saja. */
+function kirimLaporanExcel() {
+  MailApp.sendEmail({
+    to: OWNER_EMAIL, name: APP + ' (server akun)', subject: 'Laporan pengguna Fayles',
+    htmlBody: mail_('Laporan pengguna', 'Total pengguna: <b>' + Math.max(0, users_().getLastRow() - 1) + '</b>. Data lengkap ada di lampiran.'),
+    attachments: [usersXlsx_()]
+  });
+}
+
+/** Jalankan sekali dari editor untuk membuat lembar dan memberi izin. */
+function siapkan() {
+  users_(); auth_();
+  console.log('Siap. Sekarang Deploy > New deployment > Web app.');
+}

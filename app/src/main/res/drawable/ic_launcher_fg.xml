@@ -1,18 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<vector xmlns:android="http://schemas.android.com/apk/res/android" xmlns:aapt="http://schemas.android.com/aapt"
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
-    <!-- tetes kaca -->
-    <path android:pathData="M54,27a27,27 0,1 1,-0.01 0z" android:strokeWidth="1.4" android:strokeColor="#80FFFFFF">
-        <aapt:attr name="android:fillColor">
-            <gradient android:type="linear" android:startX="30" android:startY="28" android:endX="78" android:endY="82">
-                <item android:offset="0" android:color="#55FFFFFF" />
-                <item android:offset="1" android:color="#14FFFFFF" />
-            </gradient>
-        </aapt:attr>
-    </path>
-    <path android:pathData="M35,47a21,21 0,0 1,24 -16" android:strokeWidth="2.6" android:strokeColor="#CCFFFFFF" android:strokeLineCap="round" android:fillColor="#00000000" />
-    <!-- huruf f yang menjadi not musik -->
-    <path android:pathData="M57.5,66V45.5c0,-5.6 3.6,-8.6 9.2,-7.8" android:strokeWidth="5.2" android:strokeColor="#FFFFFFFF" android:strokeLineCap="round" android:fillColor="#00000000" />
-    <path android:pathData="M50.5,50.5h13" android:strokeWidth="4.6" android:strokeColor="#FFFFFFFF" android:strokeLineCap="round" />
-    <path android:pathData="M52.2,66m-6.2,0a6.2,5.2 0,1 1,12.4 0a6.2,5.2 0,1 1,-12.4 0" android:fillColor="#FFFFFFFF" />
+    <path android:pathData="M56,70V46c0,-7 4.4,-10.6 11.6,-9.6" android:strokeWidth="6.4" android:strokeColor="#FFFFFFFF" android:strokeLineCap="round" android:fillColor="#00000000" />
+    <path android:pathData="M47,52h17" android:strokeWidth="5.6" android:strokeColor="#FFFFFFFF" android:strokeLineCap="round" />
+    <path android:pathData="M49.5,70m-7.4,0a7.4,6.2 0,1 1,14.8 0a7.4,6.2 0,1 1,-14.8 0" android:fillColor="#FFFFFFFF" />
 </vector>

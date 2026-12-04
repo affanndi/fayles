@@ -12,23 +12,26 @@ android {
         targetSdk 35
         def build = (project.findProperty('faylesBuild') ?: '1') as int
         versionCode build
-        versionName "1.0.${build}"
+        versionName "2.0.${build}"
         buildConfigField 'String', 'REPO', "\"${project.findProperty('faylesRepo') ?: ''}\""
-
+        buildConfigField 'String', 'ACCOUNT_API', "\"${project.findProperty('faylesAccountApi') ?: ''}\""
+        buildConfigField 'String', 'APP_KEY', "\"${project.findProperty('faylesAppKey') ?: ''}\""
     }
 
     signingConfigs {
         fayles {
-            storeFile file('fayles.jks')
-            storePassword 'fayles123'
+            storeFile file(project.findProperty('faylesStore') ?: 'fayles.jks')
+            storePassword project.findProperty('faylesStorePass') ?: 'fayles123'
             keyAlias 'fayles'
-            keyPassword 'fayles123'
+            keyPassword project.findProperty('faylesStorePass') ?: 'fayles123'
         }
     }
 
     buildTypes {
         release {
-            minifyEnabled false
+            minifyEnabled true
+            shrinkResources true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
             signingConfig signingConfigs.fayles
         }
         debug {
@@ -41,15 +44,29 @@ android {
     }
 
     compileOptions {
+        coreLibraryDesugaringEnabled true
         sourceCompatibility JavaVersion.VERSION_17
         targetCompatibility JavaVersion.VERSION_17
     }
 
+    packaging {
+        resources {
+            excludes += ['META-INF/DEPENDENCIES', 'META-INF/LICENSE*', 'META-INF/NOTICE*', 'META-INF/*.kotlin_module', 'META-INF/versions/9/OSGI-INF/MANIFEST.MF']
+        }
+    }
+
     applicationVariants.all { variant ->
-        variant.outputs.all { outputFileName = "Fayles-${variant.versionName}-${variant.buildType.name}.apk" }
+        variant.outputs.all { outputFileName = "Fayles-${variant.versionName}.apk" }
     }
 }
 
 dependencies {
-    implementation 'androidx.webkit:webkit:1.12.1'
+    coreLibraryDesugaring 'com.android.tools:desugar_jdk_libs_nio:2.1.4'
+
+    implementation 'androidx.core:core:1.13.1'
+    implementation 'androidx.media3:media3-exoplayer:1.5.1'
+    implementation 'androidx.media3:media3-session:1.5.1'
+    implementation 'androidx.media3:media3-datasource:1.5.1'
+
+    implementation 'com.github.TeamNewPipe:NewPipeExtractor:v0.27.1'
 }

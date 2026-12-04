@@ -27,6 +27,14 @@ final class Yt {
     static final String HL = "id", GL = "ID";
     static volatile String WEB_VER = "1.20260707.12.00";
     static volatile String SEARCH_PARAMS = "EgWKAQIIAWoKEAkQBRAKEAMQBA%3D%3D";
+    static volatile String ACCOUNT_API = "";
+    static final Map<String, String> FILTERS = new HashMap<>();
+    static {
+        FILTERS.put("videos", "EgWKAQIQAWoKEAkQChAFEAMQBA%3D%3D");
+        FILTERS.put("albums", "EgWKAQIYAWoKEAkQChAFEAMQBA%3D%3D");
+        FILTERS.put("artists", "EgWKAQIgAWoKEAkQChAFEAMQBA%3D%3D");
+        FILTERS.put("playlists", "EgeKAQQoAEABagoQCRAKEAUQAxAE");
+    }
     static final String UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36";
     static volatile String visitor = "";
 
@@ -260,6 +268,38 @@ final class Yt {
         return o;
     }
 
+    /** Item daftar: lagu (punya videoId) atau koleksi (album/artis/playlist). */
+    static JSONObject item(JSONObject r) throws JSONException {
+        JSONObject s = song(r);
+        if (!s.optString("id").isEmpty()) return s;
+        JSONObject ne = r.optJSONObject("navigationEndpoint");
+        JSONObject be = ne == null ? null : ne.optJSONObject("browseEndpoint");
+        if (be == null) return null;
+        String pt = ptype(ne);
+        JSONObject o = new JSONObject().put("browse", be.optString("browseId"))
+                .put("kind", pt.contains("ARTIST") ? "artist" : pt.contains("ALBUM") ? "album" : "playlist")
+                .put("title", s.optString("title")).put("thumb", s.optString("thumb"));
+        JSONArray fc = r.optJSONArray("flexColumns");
+        StringBuilder sub = new StringBuilder();
+        if (fc != null) for (int i = 1; i < fc.length(); i++) {
+            String t = txt(first(fc.opt(i), "text"));
+            if (!t.isEmpty()) { if (sub.length() > 0) sub.append(" • "); sub.append(t); }
+        }
+        return o.put("artist", sub.toString());
+    }
+
+    static JSONArray search(String q, String f) throws Exception {
+        String params = f == null || f.isEmpty() || f.equals("songs") ? SEARCH_PARAMS : FILTERS.getOrDefault(f, SEARCH_PARAMS);
+        JSONObject j = yt("search", new JSONObject().put("query", q).put("params", params));
+        JSONArray out = new JSONArray();
+        for (Object o : all(j, "musicResponsiveListItemRenderer")) {
+            if (!(o instanceof JSONObject)) continue;
+            JSONObject x = item((JSONObject) o);
+            if (x != null && (!x.optString("id").isEmpty() || !x.optString("browse").isEmpty())) out.put(x);
+        }
+        return out;
+    }
+
     static JSONArray songs(Object root) throws JSONException {
         JSONArray out = new JSONArray();
         for (Object o : all(root, "musicResponsiveListItemRenderer")) {
@@ -274,10 +314,8 @@ final class Yt {
     static Object route(String ep, Map<String, String> q) throws Exception {
         switch (ep) {
             case "ping": return new JSONObject().put("app", "fayles").put("ok", true);
-            case "home": return home();
-            case "search":
-                return songs(yt("search", new JSONObject().put("query", q.getOrDefault("q", ""))
-                        .put("params", SEARCH_PARAMS)));
+            case "home": return home(q.getOrDefault("params", ""));
+            case "search": return search(q.getOrDefault("q", ""), q.get("f"));
             case "suggest": {
                 JSONArray out = new JSONArray();
                 for (Object o : all(yt("music/get_search_suggestions", new JSONObject().put("input", q.getOrDefault("q", ""))), "searchSuggestionRenderer")) {
@@ -292,13 +330,24 @@ final class Yt {
             case "liked": return loggedIn() ? songs(yt("browse", new JSONObject().put("browseId", "VLLM"))) : new JSONArray();
             case "playlists": return loggedIn() ? cards(yt("browse", new JSONObject().put("browseId", "FEmusic_liked_playlists"))) : new JSONArray();
             case "like": return like(q.getOrDefault("id", ""), !"0".equals(q.get("on")));
+            case "spotify": return spotify(q.getOrDefault("url", ""));
             case "lyrics": return lyrics(q.getOrDefault("title", ""), q.getOrDefault("artist", ""), q.getOrDefault("dur", "0"));
             default: return null;
         }
     }
 
-    static JSONArray home() throws Exception {
-        JSONObject j = yt("browse", new JSONObject().put("browseId", "FEmusic_home"));
+    static JSONObject home(String params) throws Exception {
+        JSONObject body = new JSONObject().put("browseId", "FEmusic_home");
+        if (params != null && !params.isEmpty()) body.put("params", params);
+        JSONObject j = yt("browse", body);
+        JSONArray chips = new JSONArray();
+        for (Object o : all(j, "chipCloudChipRenderer")) {
+            if (!(o instanceof JSONObject)) continue;
+            JSONObject c = (JSONObject) o;
+            Object pe = first(c.opt("navigationEndpoint"), "params");
+            String t = txt(c.opt("text"));
+            if (!t.isEmpty()) chips.put(new JSONObject().put("title", t).put("params", pe instanceof String ? pe : "").put("on", c.optBoolean("isSelected")));
+        }
         JSONArray out = new JSONArray();
         for (Object o : all(j, "musicCarouselShelfRenderer")) {
             if (!(o instanceof JSONObject)) continue;
@@ -314,7 +363,56 @@ final class Yt {
             }
             if (items.length() > 0) out.put(new JSONObject().put("title", txt(first(s.opt("header"), "title"))).put("items", items));
         }
-        return out;
+        return new JSONObject().put("chips", chips).put("shelves", out);
+    }
+
+    // ---------- server akun (Google Apps Script milik pengembang) ----------
+    /** Kunci rahasia aplikasi disimpan tersamar (XOR) dan hanya dipakai untuk menandatangani permintaan. */
+    static String secret() {
+        String enc = BuildConfig.APP_KEY;
+        if (enc == null || enc.isEmpty()) return "";
+        byte[] mask = "fayles-affandi-ahnaf-bahtiar".getBytes(StandardCharsets.UTF_8);
+        byte[] raw = android.util.Base64.decode(enc, android.util.Base64.NO_WRAP);
+        for (int i = 0; i < raw.length; i++) raw[i] ^= mask[i % mask.length];
+        return new String(raw, StandardCharsets.UTF_8);
+    }
+
+    static String signed(String body) throws Exception {
+        long ts = System.currentTimeMillis();
+        JSONObject o = new JSONObject().put("p", body).put("ts", ts);
+        String key = secret();
+        if (!key.isEmpty()) {
+            javax.crypto.Mac mac = javax.crypto.Mac.getInstance("HmacSHA256");
+            mac.init(new javax.crypto.spec.SecretKeySpec(key.getBytes(StandardCharsets.UTF_8), "HmacSHA256"));
+            byte[] d = mac.doFinal((ts + "." + body).getBytes(StandardCharsets.UTF_8));
+            StringBuilder hex = new StringBuilder();
+            for (byte b : d) hex.append(String.format("%02x", b));
+            o.put("sig", hex.toString());
+        }
+        return o.toString();
+    }
+    static String account(String body) throws Exception {
+        String url = ACCOUNT_API;
+        if (url == null || url.isEmpty()) url = BuildConfig.ACCOUNT_API;
+        if (url == null || url.isEmpty()) return "{\"ok\":false,\"code\":\"NO_SERVER\",\"message\":\"Server akun belum dipasang\"}";
+        HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection();
+        c.setInstanceFollowRedirects(false);
+        c.setRequestMethod("POST");
+        c.setConnectTimeout(20000);
+        c.setReadTimeout(40000);
+        c.setDoOutput(true);
+        c.setRequestProperty("Content-Type", "text/plain;charset=utf-8");
+        try (OutputStream o = c.getOutputStream()) { o.write(signed(body).getBytes(StandardCharsets.UTF_8)); }
+        int code = c.getResponseCode();
+        if (code >= 300 && code < 400) {
+            String loc = c.getHeaderField("Location");
+            c.disconnect();
+            String r = http("GET", loc, null, new HashMap<>());
+            return r == null ? "{\"ok\":false,\"message\":\"Server akun tidak menjawab\"}" : r;
+        }
+        byte[] data = readAll(code < 400 ? c.getInputStream() : c.getErrorStream());
+        c.disconnect();
+        return new String(data, StandardCharsets.UTF_8);
     }
 
     static JSONObject browse(String id) throws Exception {
@@ -378,6 +476,50 @@ final class Yt {
         String synced = j == null || j.isNull("syncedLyrics") ? "" : j.optString("syncedLyrics", "");
         String plain = j == null || j.isNull("plainLyrics") ? "" : j.optString("plainLyrics", "");
         return new JSONObject().put("synced", synced).put("plain", plain);
+    }
+
+
+    // ---------- impor Spotify lewat link (tanpa login) ----------
+    static JSONObject spotify(String link) throws Exception {
+        java.util.regex.Matcher m = Pattern.compile("(playlist|album|track)[/:]([A-Za-z0-9]{10,})").matcher(link);
+        if (!m.find()) throw new IOException("Link Spotify tidak dikenali");
+        Map<String, String> h = new HashMap<>();
+        h.put("User-Agent", UA);
+        h.put("Accept-Language", "id-ID,id;q=0.9,en;q=0.8");
+        String html = http("GET", "https://open.spotify.com/embed/" + m.group(1) + "/" + m.group(2), null, h);
+        if (html == null) throw new IOException("Playlist tidak ditemukan atau privat");
+        java.util.regex.Matcher d = Pattern.compile("<script id=\"__NEXT_DATA__\" type=\"application/json\">(.+?)</script>", Pattern.DOTALL).matcher(html);
+        if (!d.find()) throw new IOException("Format halaman Spotify berubah");
+        JSONObject j = new JSONObject(d.group(1));
+        Object ent = first(j, "entity");
+        JSONObject e = ent instanceof JSONObject ? (JSONObject) ent : new JSONObject();
+        JSONArray tracks = new JSONArray();
+        Object tl = first(j, "trackList");
+        if (tl instanceof JSONArray) {
+            JSONArray a = (JSONArray) tl;
+            for (int i = 0; i < a.length(); i++) {
+                JSONObject t = a.optJSONObject(i);
+                if (t == null) continue;
+                tracks.put(new JSONObject().put("title", t.optString("title")).put("artist", t.optString("subtitle"))
+                        .put("dur", t.optLong("duration") / 1000));
+            }
+        } else if (m.group(1).equals("track")) {
+            tracks.put(new JSONObject().put("title", e.optString("name", e.optString("title")))
+                    .put("artist", txtArtists(e)).put("dur", e.optLong("duration") / 1000));
+        }
+        String cover = "";
+        Object src = first(e, "sources");
+        if (src instanceof JSONArray && ((JSONArray) src).length() > 0) cover = ((JSONArray) src).optJSONObject(0).optString("url");
+        return new JSONObject().put("name", e.optString("name", e.optString("title", "Playlist Spotify")))
+                .put("cover", cover).put("tracks", tracks);
+    }
+
+    private static String txtArtists(JSONObject e) {
+        JSONArray a = e.optJSONArray("artists");
+        if (a == null) return e.optString("subtitle");
+        StringBuilder b = new StringBuilder();
+        for (int i = 0; i < a.length(); i++) { JSONObject x = a.optJSONObject(i); if (x != null) { if (b.length() > 0) b.append(", "); b.append(x.optString("name")); } }
+        return b.toString();
     }
 
     // ---------- stream ----------

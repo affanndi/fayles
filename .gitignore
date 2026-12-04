@@ -4,5 +4,7 @@ local.properties
 .idea/
 *.iml
 app/fayles.jks
+app/release.jks
 build.log
 report.md
+rahasia/

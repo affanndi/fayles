@@ -3,7 +3,7 @@ package app.fayles;
 import android.Manifest;
 import android.app.Activity;
 import android.app.AlertDialog;
-import android.content.Context;
+import android.content.ComponentName;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
@@ -14,10 +14,12 @@ import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
+import android.util.Base64;
 import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
 import android.view.WindowInsets;
+import android.view.WindowInsetsController;
 import android.webkit.CookieManager;
 import android.webkit.JavascriptInterface;
 import android.webkit.ValueCallback;
@@ -31,78 +33,56 @@ import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
-import androidx.webkit.WebViewCompat;
-import androidx.webkit.WebViewFeature;
+import androidx.core.content.ContextCompat;
+import androidx.core.content.FileProvider;
+import androidx.media3.common.MediaItem;
+import androidx.media3.common.MediaMetadata;
+import androidx.media3.common.Player;
+import androidx.media3.session.MediaController;
+import androidx.media3.session.SessionToken;
+
+import com.google.common.util.concurrent.ListenableFuture;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
 
+import java.io.File;
+import java.io.FileOutputStream;
 import java.lang.ref.WeakReference;
-import java.nio.charset.StandardCharsets;
-import java.util.Collections;
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 public class MainActivity extends Activity {
-    private static final int BG = 0xFF05060B;
     private static final int REQ_FILE = 7;
     static final String YTM = "https://music.youtube.com";
-    static final String LOGIN_URL = "https://accounts.google.com/ServiceLogin?continue=https%3A%2F%2Fmusic.youtube.com%2F";
+    static final String YTM_LOGIN = "https://accounts.google.com/ServiceLogin?continue=https%3A%2F%2Fmusic.youtube.com%2F";
 
     static WeakReference<MainActivity> current = new WeakReference<>(null);
     static LocalServer server;
+    private static final Handler main = new Handler(Looper.getMainLooper());
 
-    private WebView ui, yt;
-    private LinearLayout ytBox, loginBar;
-    private TextView loginTitle;
-    private boolean loginMode;
-    private String ytScript = "";
+    private FrameLayout root;
+    private WebView ui, ytLogin;
+    private LinearLayout ytBox;
     private ValueCallback<Uri[]> fileCb;
-    private final Handler main = new Handler(Looper.getMainLooper());
+    private MediaController controller;
+    private ListenableFuture<MediaController> controllerFuture;
+    private boolean dark = true;
 
-    @SuppressWarnings("deprecation")
     @Override
     protected void onCreate(Bundle state) {
         super.onCreate(state);
         current = new WeakReference<>(this);
-        getWindow().setStatusBarColor(BG);
-        getWindow().setNavigationBarColor(BG);
-        try { ytScript = new String(Yt.readAll(getAssets().open("yt-player.js")), StandardCharsets.UTF_8); } catch (Exception ignored) { }
+        SharedPreferences sp = getSharedPreferences("fayles_ui", MODE_PRIVATE);
+        dark = sp.getBoolean("dark", true);
 
-        FrameLayout root = new FrameLayout(this);
-        root.setBackgroundColor(BG);
-
-        // Lapisan bawah: pemutar YouTube Music (juga dipakai untuk login Google).
-        ytBox = new LinearLayout(this);
-        ytBox.setOrientation(LinearLayout.VERTICAL);
-        ytBox.setBackgroundColor(BG);
-        loginBar = new LinearLayout(this);
-        loginBar.setOrientation(LinearLayout.HORIZONTAL);
-        loginBar.setGravity(Gravity.CENTER_VERTICAL);
-        loginBar.setBackgroundColor(0xFF10121C);
-        int pad = dp(12);
-        loginBar.setPadding(pad, dp(8), pad, dp(8));
-        loginTitle = new TextView(this);
-        loginTitle.setText("Masuk ke YouTube Music");
-        loginTitle.setTextColor(Color.WHITE);
-        loginTitle.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
-        loginBar.addView(loginTitle, new LinearLayout.LayoutParams(0, -2, 1f));
-        Button done = new Button(this);
-        done.setText("Selesai");
-        done.setOnClickListener(v -> endLogin());
-        loginBar.addView(done);
-        loginBar.setVisibility(View.GONE);
-        ytBox.addView(loginBar, new LinearLayout.LayoutParams(-1, -2));
-        yt = new WebView(this);
-        ytBox.addView(yt, new LinearLayout.LayoutParams(-1, 0, 1f));
-        root.addView(ytBox, new FrameLayout.LayoutParams(-1, -1));
-
-        // Lapisan atas: tampilan Fayles.
+        root = new FrameLayout(this);
         ui = new WebView(this);
-        ui.setBackgroundColor(BG);
         root.addView(ui, new FrameLayout.LayoutParams(-1, -1));
         setContentView(root);
-
+        applyTheme(dark);
         root.setOnApplyWindowInsetsListener((v, insets) -> {
             if (Build.VERSION.SDK_INT >= 30) {
                 Insets i = insets.getInsets(WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout());
@@ -114,8 +94,8 @@ public class MainActivity extends Activity {
             return insets;
         });
 
-        setupYt();
         setupUi();
+        connectPlayer();
 
         if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
             requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, 1);
@@ -128,6 +108,7 @@ public class MainActivity extends Activity {
                 }
                 String u = server.base();
                 runOnUiThread(() -> ui.loadUrl(u));
+                Np.init();
                 checkUpdate();
             } catch (Exception e) {
                 runOnUiThread(() -> ui.loadData("<body style='background:#05060b;color:#fff;font-family:sans-serif;padding:24px'>Fayles gagal memulai: "
@@ -136,105 +117,137 @@ public class MainActivity extends Activity {
         }).start();
     }
 
-    private int dp(int v) { return Math.round(v * getResources().getDisplayMetrics().density); }
+    @SuppressWarnings("deprecation")
+    private void applyTheme(boolean d) {
+        dark = d;
+        int bg = d ? 0xFF05060B : 0xFFEEF0F7;
+        root.setBackgroundColor(bg);
+        ui.setBackgroundColor(bg);
+        getWindow().setStatusBarColor(bg);
+        getWindow().setNavigationBarColor(bg);
+        if (Build.VERSION.SDK_INT >= 30) {
+            WindowInsetsController c = getWindow().getInsetsController();
+            if (c != null) {
+                int f = WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS | WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS;
+                c.setSystemBarsAppearance(d ? 0 : f, f);
+            }
+        } else {
+            View dv = getWindow().getDecorView();
+            int flags = dv.getSystemUiVisibility();
+            flags = d ? flags & ~View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR : flags | View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR;
+            dv.setSystemUiVisibility(flags);
+        }
+        getSharedPreferences("fayles_ui", MODE_PRIVATE).edit().putBoolean("dark", d).apply();
+    }
 
-    // ---------- pemutar YouTube Music ----------
-    private void setupYt() {
-        WebSettings s = yt.getSettings();
+    // ---------- pemutar native ----------
+    private void connectPlayer() {
+        SessionToken token = new SessionToken(this, new ComponentName(this, PlaybackService.class));
+        controllerFuture = new MediaController.Builder(this, token).buildAsync();
+        controllerFuture.addListener(() -> {
+            try {
+                controller = controllerFuture.get();
+                controller.addListener(new Player.Listener() {
+                    @Override
+                    public void onEvents(Player player, Player.Events events) { pushState(); }
+                });
+                pushState();
+            } catch (Exception ignored) { }
+        }, ContextCompat.getMainExecutor(this));
+    }
+
+    static void pushState() {
+        MainActivity a = current.get();
+        if (a == null || a.ui == null) return;
+        a.ui.evaluateJavascript("window.faylesPlayer&&faylesPlayer(" + PlaybackService.state() + ")", null);
+    }
+
+    static void toUi(String fn, String arg) {
+        MainActivity a = current.get();
+        if (a == null || a.ui == null) return;
+        main.post(() -> a.ui.evaluateJavascript("window." + fn + "&&" + fn + "(" + arg + ")", null));
+    }
+
+    private static MediaItem item(JSONObject o) {
+        String id = o.optString("id");
+        MediaMetadata.Builder m = new MediaMetadata.Builder()
+                .setTitle(o.optString("title"))
+                .setArtist(o.optString("artist"))
+                .setAlbumTitle(o.optString("album"));
+        String th = o.optString("thumb");
+        if (!th.isEmpty()) m.setArtworkUri(Uri.parse(th));
+        return new MediaItem.Builder().setMediaId(id).setUri("fayles://yt/" + id).setMediaMetadata(m.build()).build();
+    }
+
+    private static List<MediaItem> items(String json) {
+        List<MediaItem> out = new ArrayList<>();
+        try {
+            JSONArray a = new JSONArray(json);
+            for (int i = 0; i < a.length(); i++) {
+                JSONObject o = a.optJSONObject(i);
+                if (o != null && o.optString("id").matches("[\\w-]{11}")) out.add(item(o));
+            }
+        } catch (Exception ignored) { }
+        return out;
+    }
+
+    static String queueJson = "[]";
+
+    // ---------- koneksi YouTube Music (opsional, untuk pustaka) ----------
+    private void ytConnect() {
+        if (ytBox != null) return;
+        ytBox = new LinearLayout(this);
+        ytBox.setOrientation(LinearLayout.VERTICAL);
+        ytBox.setBackgroundColor(dark ? 0xFF05060B : Color.WHITE);
+        LinearLayout bar = new LinearLayout(this);
+        bar.setGravity(Gravity.CENTER_VERTICAL);
+        int p = Math.round(12 * getResources().getDisplayMetrics().density);
+        bar.setPadding(p, p / 2, p, p / 2);
+        TextView t = new TextView(this);
+        t.setText("Hubungkan YouTube Music");
+        t.setTextColor(dark ? Color.WHITE : Color.BLACK);
+        t.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
+        bar.addView(t, new LinearLayout.LayoutParams(0, -2, 1f));
+        Button b = new Button(this);
+        b.setText("Selesai");
+        b.setOnClickListener(v -> closeYt());
+        bar.addView(b);
+        ytBox.addView(bar);
+        ytLogin = new WebView(this);
+        WebSettings s = ytLogin.getSettings();
         s.setJavaScriptEnabled(true);
         s.setDomStorageEnabled(true);
-        s.setMediaPlaybackRequiresUserGesture(false);
         s.setUserAgentString(Yt.UA);
-        CookieManager cm = CookieManager.getInstance();
-        cm.setAcceptCookie(true);
-        cm.setAcceptThirdPartyCookies(yt, true);
-        yt.addJavascriptInterface(new YtBridge(), "YtBridge");
-        if (WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT) && !ytScript.isEmpty()) {
-            try { WebViewCompat.addDocumentStartJavaScript(yt, ytScript, Collections.singleton(YTM)); } catch (Exception ignored) { }
-        }
-        yt.setWebViewClient(new WebViewClient() {
+        CookieManager.getInstance().setAcceptThirdPartyCookies(ytLogin, true);
+        ytLogin.setWebViewClient(new WebViewClient() {
             @Override
             public void onPageFinished(WebView v, String url) {
-                if (url != null && url.startsWith(YTM)) {
-                    if (!ytScript.isEmpty()) v.evaluateJavascript(ytScript, null);
-                    if (loginMode && Yt.loggedIn()) endLogin();
-                }
-            }
-
-            @Override
-            public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest req) {
-                String host = req.getUrl().getHost();
-                if (host == null) return true;
-                // Hanya domain Google/YouTube yang boleh dibuka di dalam pemutar dan halaman login.
-                return !(host.endsWith("youtube.com") || host.endsWith("google.com") || host.endsWith("google.co.id")
-                        || host.endsWith("gstatic.com") || host.endsWith("googleusercontent.com") || host.endsWith("youtube-nocookie.com"));
+                if (url != null && url.startsWith(YTM) && Yt.loggedIn()) closeYt();
             }
         });
-        yt.setWebChromeClient(new WebChromeClient());
-        yt.loadUrl(YTM + "/");
+        ytBox.addView(ytLogin, new LinearLayout.LayoutParams(-1, 0, 1f));
+        root.addView(ytBox, new FrameLayout.LayoutParams(-1, -1));
+        ytLogin.loadUrl(YTM_LOGIN);
     }
 
-    final class YtBridge {
-        @JavascriptInterface
-        public void state(String json) {
-            String safe;
-            try { safe = new JSONObject(json).toString(); } catch (Exception e) { return; }
-            main.post(() -> {
-                if (ui != null) ui.evaluateJavascript("window.faylesPlayer&&faylesPlayer(" + safe + ")", null);
-            });
-        }
-    }
-
-    private void ytLoad(String id) {
-        if (!id.matches("[\\w-]{11}")) return;
-        yt.evaluateJavascript("window.__fyLoad?__fyLoad('" + id + "'):false", r -> {
-            if (!"true".equals(r)) yt.loadUrl(YTM + "/watch?v=" + id);
-        });
-    }
-
-    private void ytCmd(String cmd, double arg) {
-        yt.evaluateJavascript("window.__fyCmd&&__fyCmd('" + cmd + "'," + arg + ")", null);
-    }
-
-    // ---------- login ----------
-    private void startLogin() {
-        loginMode = true;
-        ytCmd("pause", 0);
-        loginTitle.setText("Masuk ke YouTube Music");
-        loginBar.setVisibility(View.VISIBLE);
-        ui.setVisibility(View.INVISIBLE);
-        yt.loadUrl(LOGIN_URL);
-    }
-
-    private void endLogin() {
-        if (!loginMode) return;
-        loginMode = false;
-        loginBar.setVisibility(View.GONE);
-        ui.setVisibility(View.VISIBLE);
+    private void closeYt() {
+        if (ytBox == null) return;
         CookieManager.getInstance().flush();
-        Yt.visitor = "";
-        if (!String.valueOf(yt.getUrl()).startsWith(YTM)) yt.loadUrl(YTM + "/");
-        ui.evaluateJavascript("window.faylesAccountChanged&&faylesAccountChanged()", null);
+        root.removeView(ytBox);
+        ytLogin.destroy();
+        ytLogin = null;
+        ytBox = null;
+        toUi("faylesYtChanged", "true");
     }
 
-    private void logout() {
-        CookieManager cm = CookieManager.getInstance();
-        cm.removeAllCookies(ok -> {
-            cm.flush();
-            Yt.visitor = "";
-            yt.loadUrl(YTM + "/");
-            ui.evaluateJavascript("window.faylesAccountChanged&&faylesAccountChanged()", null);
-        });
-    }
-
-    // ---------- tampilan Fayles ----------
+    // ---------- tampilan ----------
     private void setupUi() {
         WebSettings s = ui.getSettings();
         s.setJavaScriptEnabled(true);
         s.setDomStorageEnabled(true);
         s.setMediaPlaybackRequiresUserGesture(false);
         s.setUserAgentString(s.getUserAgentString() + " Fayles/" + BuildConfig.VERSION_NAME);
-        ui.addJavascriptInterface(new Bridge(getApplicationContext()), "FaylesNative");
+        ui.addJavascriptInterface(new Bridge(), "FaylesNative");
         ui.setWebViewClient(new WebViewClient() {
             @Override
             public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest req) {
@@ -290,7 +303,7 @@ public class MainActivity extends Activity {
             final String dl = url;
             runOnUiThread(() -> {
                 if (isFinishing()) return;
-                new AlertDialog.Builder(this, android.R.style.Theme_Material_Dialog_Alert)
+                new AlertDialog.Builder(this, dark ? android.R.style.Theme_Material_Dialog_Alert : android.R.style.Theme_Material_Light_Dialog_Alert)
                         .setTitle("Versi baru tersedia")
                         .setMessage("Fayles " + tag + " sudah ada (kamu memakai " + BuildConfig.VERSION_NAME + "). Unduh dan pasang sekarang?")
                         .setPositiveButton("Unduh", (d, w) -> {
@@ -322,8 +335,8 @@ public class MainActivity extends Activity {
     @SuppressWarnings("deprecation")
     @Override
     public void onBackPressed() {
-        if (loginMode) {
-            if (yt.canGoBack()) yt.goBack(); else endLogin();
+        if (ytBox != null) {
+            if (ytLogin != null && ytLogin.canGoBack()) ytLogin.goBack(); else closeYt();
             return;
         }
         ui.evaluateJavascript("window.faylesBack?faylesBack():false", v -> {
@@ -332,58 +345,109 @@ public class MainActivity extends Activity {
     }
 
     @Override
+    protected void onResume() {
+        super.onResume();
+        toUi("faylesResume", "true");
+    }
+
+    @Override
     protected void onDestroy() {
-        if (isFinishing()) {
-            stopService(new Intent(this, PlaybackService.class));
-            ui.destroy();
-            yt.destroy();
-        }
+        if (controllerFuture != null) MediaController.releaseFuture(controllerFuture);
+        if (isFinishing()) ui.destroy();
         super.onDestroy();
     }
 
-    /** Kirim perintah dari notifikasi ke tampilan. */
-    static void command(String cmd) {
-        MainActivity a = current.get();
-        if (a == null || a.ui == null) return;
-        a.runOnUiThread(() -> a.ui.evaluateJavascript("window.faylesCmd&&faylesCmd('" + cmd + "')", null));
-    }
+    private void cb(String fn, String json) { toUi(fn, json); }
 
     final class Bridge {
-        private final Context ctx;
-
-        Bridge(Context c) { ctx = c; }
-
-        @JavascriptInterface public void ytLoad(String id) { main.post(() -> MainActivity.this.ytLoad(id)); }
-        @JavascriptInterface public void ytPlay() { main.post(() -> ytCmd("play", 0)); }
-        @JavascriptInterface public void ytPause() { main.post(() -> ytCmd("pause", 0)); }
-        @JavascriptInterface public void ytSeek(double t) { main.post(() -> ytCmd("seek", t)); }
-        @JavascriptInterface public void login() { main.post(MainActivity.this::startLogin); }
-        @JavascriptInterface public void logout() { main.post(MainActivity.this::logout); }
-        @JavascriptInterface public boolean loggedIn() { return Yt.loggedIn(); }
-        @JavascriptInterface public String version() { return BuildConfig.VERSION_NAME; }
-
-        @JavascriptInterface
-        public void share(String text) {
+        // --- pemutar ---
+        @JavascriptInterface public void setQueue(String json, int index, double startSec) {
             main.post(() -> {
+                if (controller == null) return;
+                List<MediaItem> list = items(json);
+                if (list.isEmpty()) return;
+                queueJson = json;
+                controller.setMediaItems(list, Math.max(0, Math.min(index, list.size() - 1)), (long) (startSec * 1000));
+                controller.prepare();
+                controller.play();
+            });
+        }
+        @JavascriptInterface public void addQueue(String json) {
+            main.post(() -> {
+                if (controller == null) return;
+                List<MediaItem> list = items(json);
+                controller.addMediaItems(list);
                 try {
-                    Intent i = new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text);
-                    startActivity(Intent.createChooser(i, "Bagikan lagu"));
+                    JSONArray q = new JSONArray(queueJson), add = new JSONArray(json);
+                    for (int i = 0; i < add.length(); i++) q.put(add.get(i));
+                    queueJson = q.toString();
                 } catch (Exception ignored) { }
             });
         }
+        @JavascriptInterface public String getQueue() { return queueJson; }
+        @JavascriptInterface public String getState() { return PlaybackService.state(); }
+        @JavascriptInterface public void play() { main.post(() -> { if (controller != null) { if (controller.getPlaybackState() == Player.STATE_IDLE) controller.prepare(); controller.play(); } }); }
+        @JavascriptInterface public void pause() { main.post(() -> { if (controller != null) controller.pause(); }); }
+        @JavascriptInterface public void seek(double sec) { main.post(() -> { if (controller != null) controller.seekTo((long) (sec * 1000)); }); }
+        @JavascriptInterface public void next() { main.post(() -> { if (controller != null && controller.hasNextMediaItem()) controller.seekToNextMediaItem(); }); }
+        @JavascriptInterface public void prev() { main.post(() -> { if (controller != null) controller.seekToPrevious(); }); }
+        @JavascriptInterface public void skipTo(int i) { main.post(() -> { if (controller != null && i >= 0 && i < controller.getMediaItemCount()) { controller.seekTo(i, 0); controller.play(); } }); }
+        @JavascriptInterface public void setRepeat(int mode) { main.post(() -> { if (controller != null) controller.setRepeatMode(mode == 2 ? Player.REPEAT_MODE_ONE : mode == 1 ? Player.REPEAT_MODE_ALL : Player.REPEAT_MODE_OFF); }); }
+        @JavascriptInterface public void setShuffle(boolean on) { main.post(() -> { if (controller != null) controller.setShuffleModeEnabled(on); }); }
+        @JavascriptInterface public void setSleep(double ms) { main.post(() -> PlaybackService.setSleep((long) ms)); }
+        @JavascriptInterface public String drainListen() { return PlaybackService.drainListen(); }
+        @JavascriptInterface public void setQuality(String q) { Np.quality = "data".equals(q) ? "data" : "high"; }
+        @JavascriptInterface public void setEq(int preset) { main.post(() -> PlaybackService.setEq(preset)); }
 
-        @JavascriptInterface
-        public void state(boolean playing, String title, String artist) {
+        // --- akun Fayles (server Apps Script) ---
+        @JavascriptInterface public void acct(String reqId, String body) {
+            new Thread(() -> {
+                String res;
+                try { res = Yt.account(body); new JSONObject(res); }
+                catch (Exception e) { res = "{\"ok\":false,\"message\":" + JSONObject.quote("Tidak bisa terhubung: " + e.getMessage()) + "}"; }
+                try { toUi("faylesAcct", new JSONObject().put("id", reqId).put("res", new JSONObject(res)).toString()); } catch (Exception ignored) { }
+            }).start();
+        }
+        @JavascriptInterface public boolean acctReady() { return !Yt.ACCOUNT_API.isEmpty(); }
+        @JavascriptInterface public String device() { return Build.MANUFACTURER + " " + Build.MODEL + " • Android " + Build.VERSION.RELEASE; }
+
+        // --- koneksi YouTube Music ---
+        @JavascriptInterface public void ytConnect() { main.post(MainActivity.this::ytConnect); }
+        @JavascriptInterface public void ytDisconnect() {
+            main.post(() -> CookieManager.getInstance().removeAllCookies(ok -> { CookieManager.getInstance().flush(); toUi("faylesYtChanged", "false"); }));
+        }
+
+        // --- lain-lain ---
+        @JavascriptInterface public String version() { return BuildConfig.VERSION_NAME; }
+        @JavascriptInterface public void setDark(boolean d) { main.post(() -> applyTheme(d)); }
+        @JavascriptInterface public void share(String text) {
             main.post(() -> {
-                PlaybackService svc = PlaybackService.inst;
-                if (svc != null) { svc.update(playing, title, artist); return; }
-                if (!playing) return;
-                Intent i = new Intent(ctx, PlaybackService.class).setAction(PlaybackService.ACT_UPDATE)
-                        .putExtra("playing", true).putExtra("title", title).putExtra("artist", artist);
                 try {
-                    if (Build.VERSION.SDK_INT >= 26) ctx.startForegroundService(i); else ctx.startService(i);
+                    Intent i = new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text);
+                    startActivity(Intent.createChooser(i, "Bagikan"));
                 } catch (Exception ignored) { }
             });
+        }
+        @JavascriptInterface public void shareImage(String dataUrl, String text) {
+            new Thread(() -> {
+                try {
+                    String b64 = dataUrl.substring(dataUrl.indexOf(',') + 1);
+                    byte[] png = Base64.decode(b64, Base64.DEFAULT);
+                    File dir = new File(getCacheDir(), "share");
+                    dir.mkdirs();
+                    File f = new File(dir, "fayles-recap.png");
+                    try (FileOutputStream o = new FileOutputStream(f)) { o.write(png); }
+                    Uri uri = FileProvider.getUriForFile(MainActivity.this, getPackageName() + ".files", f);
+                    Intent i = new Intent(Intent.ACTION_SEND).setType("image/png")
+                            .putExtra(Intent.EXTRA_STREAM, uri).putExtra(Intent.EXTRA_TEXT, text)
+                            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                    main.post(() -> {
+                        try { startActivity(Intent.createChooser(i, "Bagikan recap")); } catch (Exception ignored) { }
+                    });
+                } catch (Exception e) {
+                    toUi("faylesToast", JSONObject.quote("Gagal menyiapkan gambar"));
+                }
+            }).start();
         }
     }
 }
