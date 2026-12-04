@@ -22,31 +22,16 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - uses: android-actions/setup-android@v3
-
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.11.1'
 
-      - name: Siapkan kunci tanda tangan
-        run: |
-          if [ -f app/fayles.jks.b64 ]; then
-            base64 -d app/fayles.jks.b64 > app/fayles.jks
-          else
-            keytool -genkeypair -keystore app/fayles.jks -storepass fayles123 -keypass fayles123 -alias fayles \
-              -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Fayles, O=Fayles, C=ID"
-            base64 -w0 app/fayles.jks > app/fayles.jks.b64
-            git config user.name "fayles-bot"
-            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git add app/fayles.jks.b64
-            git commit -m "Tambah kunci tanda tangan [skip ci]"
-            git push
-          fi
-
       - name: Build APK
-        run: |
-          set -o pipefail
-          gradle assembleRelease --no-daemon --stacktrace -PfaylesRepo=${{ github.repository }} -PfaylesBuild=${{ github.run_number }} 2>&1 | tee build.log
+        shell: bash
+        env:
+          FAYLES_REPO: ${{ github.repository }}
+          FAYLES_BUILD: ${{ github.run_number }}
+        run: bash ci/build.sh 2>&1 | tee build.log
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
@@ -72,7 +57,7 @@ jobs:
             echo "Build #${{ github.run_number }} gagal (commit ${{ github.sha }})."
             echo
             echo '```'
-            if [ -f build.log ]; then grep -E "error:|e: |FAILURE|What went wrong|Could not|\.java:[0-9]+" build.log | head -60; echo "-----"; tail -n 80 build.log; else echo "Gagal sebelum langkah build."; fi
+            if [ -f build.log ]; then grep -E "error:|e: |FAILURE|What went wrong|Could not|\.java:[0-9]+" build.log | head -60; echo "-----"; tail -n 80 build.log; else echo "Gagal di langkah persiapan (checkout/java/gradle)."; fi
             echo '```'
           } > report.md
           gh issue create --title "Build #${{ github.run_number }} gagal" --body-file report.md
