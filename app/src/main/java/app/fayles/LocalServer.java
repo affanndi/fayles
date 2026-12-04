@@ -37,7 +37,12 @@ final class LocalServer {
 
     LocalServer(Context c) throws IOException {
         ctx = c.getApplicationContext();
-        ss = new ServerSocket(0, 50, InetAddress.getByName("127.0.0.1"));
+        // Port tetap supaya penyimpanan halaman tidak hilang setiap aplikasi dibuka.
+        ServerSocket s = null;
+        for (int p = 47321; p < 47341 && s == null; p++) {
+            try { s = new ServerSocket(p, 50, InetAddress.getByName("127.0.0.1")); } catch (IOException ignored) { }
+        }
+        ss = s != null ? s : new ServerSocket(0, 50, InetAddress.getByName("127.0.0.1"));
         port = ss.getLocalPort();
         token = Long.toHexString(new SecureRandom().nextLong() & Long.MAX_VALUE);
         new Thread(() -> Config.load(ctx), "fayles-config").start();
@@ -105,6 +110,13 @@ final class LocalServer {
             String rest = path.substring(pre.length());
             if (rest.isEmpty() || rest.equals("index.html")) {
                 send(out, 200, "text/html; charset=utf-8", index(), "no-cache");
+                return;
+            }
+            if (rest.matches("[\\w-]+\\.(jpg|png|webp)")) {
+                try {
+                    byte[] b = Yt.readAll(ctx.getAssets().open(rest));
+                    send(out, 200, rest.endsWith(".png") ? "image/png" : rest.endsWith(".webp") ? "image/webp" : "image/jpeg", b, "public, max-age=86400");
+                } catch (IOException e) { json(out, 404, "{\"error\":\"tidak ditemukan\"}"); }
                 return;
             }
             if (!rest.startsWith("api/")) { json(out, 404, "{\"error\":\"tidak ditemukan\"}"); return; }

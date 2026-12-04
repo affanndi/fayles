@@ -10,6 +10,8 @@
  */
 const OWNER_EMAIL = 'azzamfandy6@gmail.com';
 const APP = 'Fayles';
+/** Alamat pengirim email ke pengguna. Aktif otomatis kalau sudah ditambahkan sebagai "Kirim email sebagai" di Gmail pemilik. */
+const SENDER_EMAIL = 'faylesmusic@gmail.com';
 const USERS_HEADER = ['Tanggal daftar', 'Nama', 'Email', 'Login terakhir', 'Jumlah login', 'Perangkat'];
 const AUTH_HEADER = ['Email', 'Salt', 'Hash', 'Token', 'Kode reset', 'Kode berlaku sampai', 'Data aplikasi', 'Percobaan gagal'];
 
@@ -69,6 +71,9 @@ function handle_(b) {
     case 'save': return save_(b);
     case 'load': return load_(b);
     case 'logout': return logout_(b);
+    case 'room_create': return roomCreate_(b);
+    case 'room_set': return roomSet_(b);
+    case 'room_get': return roomGet_(b);
     default: return { ok: false, message: 'Aksi tidak dikenal' };
   }
 }
@@ -131,7 +136,7 @@ function register_(b) {
   users_().appendRow([now, name, email, now, 1, String(b.device || '').slice(0, 80)]);
   try { notifyOwner_(name, email, now); } catch (e) { console.error(e); }
   try {
-    MailApp.sendEmail({
+    sendMail_({
       to: email, name: APP, subject: 'Selamat datang di Fayles',
       htmlBody: mail_('Halo ' + esc_(name) + '!', 'Akun Fayles-mu sudah aktif. Selamat mendengarkan musik tanpa iklan.')
     });
@@ -163,7 +168,7 @@ function forgot_(b) {
   if (a && rateOk_('forgot:' + email, 5)) {
     const code = String(Math.floor(100000 + Math.random() * 900000));
     auth_().getRange(a.row, 5, 1, 2).setValues([[code, new Date(Date.now() + 15 * 60000)]]);
-    MailApp.sendEmail({
+    sendMail_({
       to: email, name: APP, subject: 'Kode atur ulang sandi Fayles: ' + code,
       htmlBody: mail_('Kode atur ulang sandi', 'Masukkan kode ini di aplikasi Fayles untuk membuat sandi baru. Berlaku 15 menit.<div style="font-size:34px;font-weight:800;letter-spacing:8px;margin:18px 0">' + code + '</div>Kalau kamu tidak meminta ini, abaikan email ini.')
     });
@@ -210,7 +215,45 @@ function logout_(b) {
   return { ok: true };
 }
 
+// ---------- putar bareng (ruang dengar bersama, disimpan sementara 6 jam) ----------
+function roomCreate_(b) {
+  const s = byToken_(b.token);
+  if (!s) return { ok: false, code: 'TOKEN', message: 'Masuk dulu untuk membuat ruang.' };
+  const cache = CacheService.getScriptCache();
+  let code;
+  for (let i = 0; i < 10; i++) { code = String(Math.floor(100000 + Math.random() * 900000)); if (!cache.get('room:' + code)) break; }
+  const key = Utilities.getUuid();
+  cache.put('room:' + code, JSON.stringify({ key: key, host: s.name || 'Teman', state: null, at: Date.now() }), 21600);
+  return { ok: true, code: code, hostKey: key };
+}
+
+function roomSet_(b) {
+  const cache = CacheService.getScriptCache(), raw = cache.get('room:' + String(b.code));
+  if (!raw) return { ok: false, code: 'ROOM', message: 'Ruang sudah berakhir.' };
+  const r = JSON.parse(raw);
+  if (r.key !== b.hostKey) return { ok: false, message: 'Bukan pemilik ruang.' };
+  const st = b.state || {};
+  r.state = { id: String(st.id || '').slice(0, 20), title: String(st.title || '').slice(0, 120), artist: String(st.artist || '').slice(0, 120),
+    thumb: String(st.thumb || '').slice(0, 400), dur: Number(st.dur || 0), t: Number(st.t || 0), p: !!st.p, at: Date.now() };
+  cache.put('room:' + String(b.code), JSON.stringify(r), 21600);
+  return { ok: true };
+}
+
+function roomGet_(b) {
+  const cache = CacheService.getScriptCache(), raw = cache.get('room:' + String(b.code));
+  if (!raw) return { ok: false, code: 'ROOM', message: 'Kode ruang tidak ditemukan atau sudah berakhir.' };
+  const r = JSON.parse(raw);
+  return { ok: true, host: r.host, state: r.state, now: Date.now() };
+}
+
 // ---------- email ----------
+function sendMail_(opt) {
+  const o = { htmlBody: opt.htmlBody, name: opt.name || APP, replyTo: SENDER_EMAIL };
+  if (opt.attachments) o.attachments = opt.attachments;
+  try { if (GmailApp.getAliases().indexOf(SENDER_EMAIL) >= 0) o.from = SENDER_EMAIL; } catch (e) { }
+  GmailApp.sendEmail(opt.to, opt.subject, 'Buka email ini dengan aplikasi yang mendukung HTML.', o);
+}
+
 function esc_(s) { return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
 
 function mail_(title, body) {
@@ -234,7 +277,7 @@ function usersXlsx_() {
 
 function notifyOwner_(name, email, when) {
   const total = Math.max(0, users_().getLastRow() - 1);
-  MailApp.sendEmail({
+  sendMail_({
     to: OWNER_EMAIL, name: APP + ' (server akun)',
     subject: 'Pengguna baru Fayles: ' + name + ' (total ' + total + ')',
     htmlBody: mail_('Ada pengguna baru', 'Nama: <b>' + esc_(name) + '</b><br>Email: <b>' + esc_(email) + '</b><br>Waktu: ' + when.toLocaleString('id-ID') +
@@ -245,7 +288,7 @@ function notifyOwner_(name, email, when) {
 
 /** Jalankan manual dari editor untuk mengirim laporan Excel kapan saja. */
 function kirimLaporanExcel() {
-  MailApp.sendEmail({
+  sendMail_({
     to: OWNER_EMAIL, name: APP + ' (server akun)', subject: 'Laporan pengguna Fayles',
     htmlBody: mail_('Laporan pengguna', 'Total pengguna: <b>' + Math.max(0, users_().getLastRow() - 1) + '</b>. Data lengkap ada di lampiran.'),
     attachments: [usersXlsx_()]

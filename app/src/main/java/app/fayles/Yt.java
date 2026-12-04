@@ -330,6 +330,10 @@ final class Yt {
             case "liked": return loggedIn() ? songs(yt("browse", new JSONObject().put("browseId", "VLLM"))) : new JSONArray();
             case "playlists": return loggedIn() ? cards(yt("browse", new JSONObject().put("browseId", "FEmusic_liked_playlists"))) : new JSONArray();
             case "like": return like(q.getOrDefault("id", ""), !"0".equals(q.get("on")));
+            case "newreleases": {
+                JSONObject j = yt("browse", new JSONObject().put("browseId", "FEmusic_new_releases_albums"));
+                return cards(j);
+            }
             case "spotify": return spotify(q.getOrDefault("url", ""));
             case "lyrics": return lyrics(q.getOrDefault("title", ""), q.getOrDefault("artist", ""), q.getOrDefault("dur", "0"));
             default: return null;

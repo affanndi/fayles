@@ -276,12 +276,14 @@ public class MainActivity extends Activity {
     }
 
     /** Cek GitHub Releases sekali sehari; kalau ada APK lebih baru, tawarkan unduhan. */
-    private void checkUpdate() {
+    private void checkUpdate() { checkUpdate(false); }
+
+    private void checkUpdate(boolean manual) {
         String repo = BuildConfig.REPO;
         if (repo.isEmpty()) return;
         SharedPreferences sp = getSharedPreferences("fayles_update", MODE_PRIVATE);
         long now = System.currentTimeMillis();
-        if (now - sp.getLong("last", 0) < 20 * 3600_000L) return;
+        if (!manual && now - sp.getLong("last", 0) < 20 * 3600_000L) return;
         sp.edit().putLong("last", now).apply();
         try {
             Map<String, String> h = new HashMap<>();
@@ -293,7 +295,10 @@ public class MainActivity extends Activity {
             String tag = j.optString("tag_name", "");
             int build;
             try { build = Integer.parseInt(tag.replaceAll(".*\\.", "")); } catch (Exception e) { return; }
-            if (build <= BuildConfig.VERSION_CODE) return;
+            if (build <= BuildConfig.VERSION_CODE) {
+                if (manual) toUi("faylesToast", JSONObject.quote("Fayles sudah versi terbaru (" + BuildConfig.VERSION_NAME + ")"));
+                return;
+            }
             String url = j.optString("html_url", "https://github.com/" + repo + "/releases/latest");
             JSONArray assets = j.optJSONArray("assets");
             if (assets != null) for (int i = 0; i < assets.length(); i++) {
@@ -359,6 +364,13 @@ public class MainActivity extends Activity {
 
     private void cb(String fn, String json) { toUi(fn, json); }
 
+    private File kvFile(String key) {
+        if (key == null || !key.matches("[\\w.-]{1,60}")) return null;
+        File dir = new File(getFilesDir(), "kv");
+        if (!dir.exists() && !dir.mkdirs()) return null;
+        return new File(dir, key + ".json");
+    }
+
     final class Bridge {
         // --- pemutar ---
         @JavascriptInterface public void setQueue(String json, int index, double startSec) {
@@ -416,6 +428,24 @@ public class MainActivity extends Activity {
         @JavascriptInterface public void ytDisconnect() {
             main.post(() -> CookieManager.getInstance().removeAllCookies(ok -> { CookieManager.getInstance().flush(); toUi("faylesYtChanged", "false"); }));
         }
+
+        // --- penyimpanan permanen (tidak hilang saat aplikasi ditutup) ---
+        @JavascriptInterface public String kvGet(String key) {
+            File f = kvFile(key);
+            if (f == null || !f.exists()) return null;
+            try { return new String(Yt.readAll(new java.io.FileInputStream(f)), java.nio.charset.StandardCharsets.UTF_8); } catch (Exception e) { return null; }
+        }
+        @JavascriptInterface public void kvSet(String key, String value) {
+            File f = kvFile(key);
+            if (f == null) return;
+            try {
+                File tmp = new File(f.getPath() + ".tmp");
+                try (FileOutputStream o = new FileOutputStream(tmp)) { o.write(value.getBytes(java.nio.charset.StandardCharsets.UTF_8)); }
+                if (!tmp.renameTo(f)) { f.delete(); tmp.renameTo(f); }
+            } catch (Exception ignored) { }
+        }
+        @JavascriptInterface public void setSpeed(float s) { main.post(() -> { if (controller != null) controller.setPlaybackSpeed(Math.max(0.5f, Math.min(2f, s))); }); }
+        @JavascriptInterface public void checkUpdateNow() { new Thread(() -> checkUpdate(true)).start(); }
 
         // --- lain-lain ---
         @JavascriptInterface public String version() { return BuildConfig.VERSION_NAME; }
