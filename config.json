@@ -1,0 +1,17 @@
+{
+  "webRemixVersion": "1.20260707.12.00",
+  "searchSongsParams": "EgWKAQIIAWoKEAkQBRAKEAMQBA%3D%3D",
+  "playerClients": [
+    {
+      "name": "ANDROID_VR", "id": 28, "version": "1.62.27",
+      "userAgent": "com.google.android.apps.youtube.vr.oculus/1.62.27 (Linux; U; Android 12L; eureka-user Build/SQ3A.220605.009.A1) gzip",
+      "deviceMake": "Oculus", "deviceModel": "Quest 3", "osName": "Android", "osVersion": "12L", "androidSdkVersion": 32
+    },
+    {
+      "name": "IOS", "id": 5, "version": "20.10.4",
+      "userAgent": "com.google.ios.youtube/20.10.4 (iPhone16,2; U; CPU iOS 18_3_2 like Mac OS X;)",
+      "deviceMake": "Apple", "deviceModel": "iPhone16,2", "osName": "iPhone", "osVersion": "18.3.2.22D82"
+    }
+  ],
+  "updatedAt": "2026-12-04T00:00:00Z"
+}

@@ -1,0 +1,33 @@
+name: Update API YouTube Music
+
+# Tiap hari membaca versi klien YouTube Music terbaru dan menyimpannya ke config.json.
+# Aplikasi membaca config.json ini setiap dibuka, jadi tidak perlu build ulang.
+on:
+  schedule:
+    - cron: '17 20 * * *'   # 03:17 WIB
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Ambil versi klien terbaru
+        run: |
+          UA="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
+          html=$(curl -sL -A "$UA" -H "Accept-Language: id-ID,id;q=0.9" https://music.youtube.com/)
+          ver=$(printf '%s' "$html" | grep -oE '"INNERTUBE_CLIENT_VERSION":"[^"]+"' | head -1 | cut -d'"' -f4)
+          if [ -z "$ver" ]; then ver=$(printf '%s' "$html" | grep -oE '"clientVersion":"1\.[0-9.]+"' | head -1 | cut -d'"' -f4); fi
+          cur=$(jq -r .webRemixVersion config.json)
+          echo "sekarang: $cur  terbaru: ${ver:-tidak terbaca}"
+          if [ -n "$ver" ] && [ "$ver" != "$cur" ]; then
+            jq --arg v "$ver" '.webRemixVersion=$v | .updatedAt=(now|todate)' config.json > config.tmp && mv config.tmp config.json
+            git config user.name "fayles-bot"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git commit -am "Perbarui versi klien YouTube Music ke $ver"
+            git push
+          fi
