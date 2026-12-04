@@ -19,6 +19,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.regex.Pattern;
+import java.security.MessageDigest;
+import android.webkit.CookieManager;
 
 /** YouTube Music (InnerTube WEB_REMIX) + LRCLIB, sama seperti server.js. */
 final class Yt {
@@ -69,6 +71,7 @@ final class Yt {
         h.put("X-YouTube-Client-Name", "67");
         h.put("X-YouTube-Client-Version", WEB_VER);
         if (!visitor.isEmpty()) h.put("X-Goog-Visitor-Id", visitor);
+        addAuth(h);
         String s = http("POST", "https://music.youtube.com/youtubei/v1/" + ep + "?prettyPrint=false", body.toString(), h);
         if (s == null) throw new IOException(ep + " HTTP 404");
         JSONObject j = new JSONObject(s);
@@ -181,6 +184,69 @@ final class Yt {
                 .put("artist", artist).put("album", album).put("dur", sec(dur)).put("thumb", thumb(r.opt("thumbnail")));
     }
 
+
+    // ---------- login (cookie dari WebView, sama seperti web YouTube Music) ----------
+    static String cookies() {
+        try { String c = CookieManager.getInstance().getCookie("https://music.youtube.com"); return c == null ? "" : c; }
+        catch (Throwable t) { return ""; }
+    }
+
+    static String cookie(String all, String name) {
+        for (String part : all.split(";")) {
+            String p = part.trim();
+            if (p.startsWith(name + "=")) return p.substring(name.length() + 1);
+        }
+        return "";
+    }
+
+    static boolean loggedIn() {
+        String c = cookies();
+        return !cookie(c, "SAPISID").isEmpty() || !cookie(c, "__Secure-3PAPISID").isEmpty();
+    }
+
+    static void addAuth(Map<String, String> h) {
+        String c = cookies();
+        String sap = cookie(c, "SAPISID");
+        if (sap.isEmpty()) sap = cookie(c, "__Secure-3PAPISID");
+        if (sap.isEmpty()) return;
+        try {
+            long ts = System.currentTimeMillis() / 1000;
+            MessageDigest md = MessageDigest.getInstance("SHA-1");
+            byte[] d = md.digest((ts + " " + sap + " https://music.youtube.com").getBytes(StandardCharsets.UTF_8));
+            StringBuilder hex = new StringBuilder();
+            for (byte b : d) hex.append(String.format("%02x", b));
+            h.put("Cookie", c);
+            h.put("Authorization", "SAPISIDHASH " + ts + "_" + hex);
+            h.put("X-Goog-AuthUser", "0");
+            h.put("X-Origin", "https://music.youtube.com");
+        } catch (Exception ignored) { }
+    }
+
+    static JSONObject account() throws Exception {
+        if (!loggedIn()) return new JSONObject().put("loggedIn", false);
+        JSONObject j = yt("account/account_menu", new JSONObject());
+        Object h = first(j, "activeAccountHeaderRenderer");
+        JSONObject hh = h instanceof JSONObject ? (JSONObject) h : new JSONObject();
+        return new JSONObject().put("loggedIn", true).put("name", txt(hh.opt("accountName")))
+                .put("handle", txt(hh.opt("channelHandle"))).put("photo", thumb(hh.opt("accountPhoto")));
+    }
+
+    static JSONArray cards(Object root) throws JSONException {
+        JSONArray out = new JSONArray();
+        for (Object o : all(root, "musicTwoRowItemRenderer")) {
+            if (!(o instanceof JSONObject)) continue;
+            JSONObject c = card((JSONObject) o);
+            if (!c.optString("browse").isEmpty()) out.put(c);
+        }
+        return out;
+    }
+
+    static JSONObject like(String id, boolean on) throws Exception {
+        if (!loggedIn()) return new JSONObject().put("ok", false).put("reason", "belum masuk");
+        yt(on ? "like/like" : "like/removelike", new JSONObject().put("target", new JSONObject().put("videoId", id)));
+        return new JSONObject().put("ok", true);
+    }
+
     static JSONObject card(JSONObject r) throws JSONException {
         JSONObject ne = r.optJSONObject("navigationEndpoint");
         if (ne == null) ne = new JSONObject();
@@ -221,6 +287,11 @@ final class Yt {
             }
             case "browse": return browse(q.getOrDefault("id", ""));
             case "next": return next(q.getOrDefault("id", ""));
+            case "account": return account();
+            case "history": return loggedIn() ? songs(yt("browse", new JSONObject().put("browseId", "FEmusic_history"))) : new JSONArray();
+            case "liked": return loggedIn() ? songs(yt("browse", new JSONObject().put("browseId", "VLLM"))) : new JSONArray();
+            case "playlists": return loggedIn() ? cards(yt("browse", new JSONObject().put("browseId", "FEmusic_liked_playlists"))) : new JSONArray();
+            case "like": return like(q.getOrDefault("id", ""), !"0".equals(q.get("on")));
             case "lyrics": return lyrics(q.getOrDefault("title", ""), q.getOrDefault("artist", ""), q.getOrDefault("dur", "0"));
             default: return null;
         }
