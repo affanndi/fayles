@@ -1,0 +1,79 @@
+// Fayles untuk PC (Windows). Memakai kode yang sama dengan versi Android:
+// tampilan (assets/index.html) dan mesin musik (Yt, Np, LocalServer, Config).
+plugins {
+    id 'java'
+}
+
+repositories {
+    mavenCentral()
+    maven { url 'https://jitpack.io' }
+}
+
+dependencies {
+    implementation 'com.github.TeamNewPipe:NewPipeExtractor:v0.27.1'
+    implementation 'org.json:json:20240303'
+}
+
+java {
+    sourceCompatibility = JavaVersion.VERSION_17
+    targetCompatibility = JavaVersion.VERSION_17
+}
+
+def genDir = file("$buildDir/generated/fayles")
+
+tasks.register('genBuildConfig') {
+    def repo = project.findProperty('faylesRepo') ?: ''
+    def api = project.findProperty('faylesAccountApi') ?: ''
+    def key = project.findProperty('faylesAppKey') ?: ''
+    inputs.property('repo', repo)
+    inputs.property('api', api)
+    inputs.property('key', key)
+    outputs.dir(genDir)
+    doLast {
+        def f = new File(genDir, 'app/fayles/BuildConfig.java')
+        f.parentFile.mkdirs()
+        f.text = """package app.fayles;
+final class BuildConfig {
+    static final String REPO = "${repo}";
+    static final String ACCOUNT_API = "${api}";
+    static final String APP_KEY = "${key}";
+}
+"""
+    }
+}
+
+sourceSets {
+    main {
+        java {
+            srcDirs = ['src/main/java', '../app/src/main/java', genDir]
+            include 'android/**'
+            include 'app/fayles/DesktopMain.java'
+            include 'app/fayles/BuildConfig.java'
+            include 'app/fayles/Yt.java'
+            include 'app/fayles/Np.java'
+            include 'app/fayles/LocalServer.java'
+            include 'app/fayles/Config.java'
+        }
+        resources {
+            srcDirs = ['../app/src/main']
+            include 'assets/index.html'
+            include 'assets/*.jpg'
+            include 'assets/*.png'
+        }
+    }
+}
+
+compileJava.dependsOn 'genBuildConfig'
+
+jar {
+    archiveFileName = 'fayles.jar'
+    manifest { attributes('Main-Class': 'app.fayles.DesktopMain', 'Implementation-Title': 'Fayles', 'Implementation-Vendor': 'Affandi Ahnaf Bahtiar') }
+}
+
+// Semua jar (aplikasi + pustaka) dikumpulkan untuk jpackage.
+tasks.register('bundle', Copy) {
+    dependsOn jar
+    from jar
+    from configurations.runtimeClasspath
+    into "$buildDir/bundle"
+}

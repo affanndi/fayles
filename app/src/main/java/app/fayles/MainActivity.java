@@ -107,7 +107,9 @@ public class MainActivity extends Activity {
                     if (server == null) server = new LocalServer(getApplicationContext());
                 }
                 String u = server.base();
-                runOnUiThread(() -> ui.loadUrl(u));
+                int wv = webViewMajor();
+                if (wv > 0 && wv < 80) runOnUiThread(this::oldWebView);
+                else runOnUiThread(() -> ui.loadUrl(u));
                 Np.init();
                 checkUpdate();
             } catch (Exception e) {
@@ -115,6 +117,24 @@ public class MainActivity extends Activity {
                         + e.getMessage() + "</body>", "text/html", "utf-8"));
             }
         }).start();
+    }
+
+    /** Versi mesin tampilan (Android System WebView / Chrome). */
+    private int webViewMajor() {
+        try {
+            java.util.regex.Matcher m = java.util.regex.Pattern.compile("Chrome/(\\d+)").matcher(android.webkit.WebSettings.getDefaultUserAgent(this));
+            return m.find() ? Integer.parseInt(m.group(1)) : 0;
+        } catch (Throwable t) { return 0; }
+    }
+
+    private void oldWebView() {
+        String pkg = "com.google.android.webview";
+        ui.getSettings().setJavaScriptEnabled(true);
+        ui.loadDataWithBaseURL(null, "<meta name=viewport content='width=device-width,initial-scale=1'><body style='margin:0;background:#0a0a0a;color:#fff;font-family:sans-serif;padding:32px 24px;line-height:1.5'>"
+                + "<h2 style='margin:0 0 8px'>Satu langkah lagi</h2><p>Fayles butuh <b>Android System WebView</b> versi terbaru agar tampilannya bisa jalan di HP ini.</p>"
+                + "<p>Perbarui lewat Play Store (gratis), lalu buka Fayles lagi.</p>"
+                + "<a href='market://details?id=" + pkg + "' style='display:block;text-align:center;background:#fff;color:#000;padding:14px;border-radius:14px;text-decoration:none;font-weight:bold;margin-top:20px'>Perbarui Android System WebView</a>"
+                + "<a href='https://play.google.com/store/apps/details?id=com.android.chrome' style='display:block;text-align:center;color:#fff;padding:14px;margin-top:8px'>atau perbarui Google Chrome</a></body>", "text/html", "utf-8", null);
     }
 
     @SuppressWarnings("deprecation")
@@ -131,11 +151,17 @@ public class MainActivity extends Activity {
                 int f = WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS | WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS;
                 c.setSystemBarsAppearance(d ? 0 : f, f);
             }
-        } else {
+        } else if (Build.VERSION.SDK_INT >= 23) {
             View dv = getWindow().getDecorView();
             int flags = dv.getSystemUiVisibility();
             flags = d ? flags & ~View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR : flags | View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR;
+            if (Build.VERSION.SDK_INT >= 26) flags = d ? flags & ~View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR : flags | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
+            else if (!d) getWindow().setNavigationBarColor(0xFF4A4D57);
             dv.setSystemUiVisibility(flags);
+        } else if (!d) {
+            // Android 5: ikon status bar selalu putih, jadi bilah atas dibuat gelap agar tetap terbaca.
+            getWindow().setStatusBarColor(0xFF4A4D57);
+            getWindow().setNavigationBarColor(0xFF4A4D57);
         }
         getSharedPreferences("fayles_ui", MODE_PRIVATE).edit().putBoolean("dark", d).apply();
     }
@@ -168,7 +194,7 @@ public class MainActivity extends Activity {
         main.post(() -> a.ui.evaluateJavascript("window." + fn + "&&" + fn + "(" + arg + ")", null));
     }
 
-    private static MediaItem item(JSONObject o) {
+    static MediaItem item(JSONObject o) {
         String id = o.optString("id");
         MediaMetadata.Builder m = new MediaMetadata.Builder()
                 .setTitle(o.optString("title"))
@@ -192,6 +218,14 @@ public class MainActivity extends Activity {
     }
 
     static String queueJson = "[]";
+
+    static synchronized void appendQueueJson(JSONArray add) {
+        try {
+            JSONArray q = new JSONArray(queueJson);
+            for (int i = 0; i < add.length(); i++) q.put(add.get(i));
+            queueJson = q.toString();
+        } catch (Exception ignored) { }
+    }
 
     // ---------- koneksi YouTube Music (opsional, untuk pustaka) ----------
     private void ytConnect() {
@@ -256,6 +290,16 @@ public class MainActivity extends Activity {
                 try { startActivity(new Intent(Intent.ACTION_VIEW, u)); } catch (Exception ignored) { }
                 return true;
             }
+
+            @SuppressWarnings("deprecation")
+            @Override
+            public boolean shouldOverrideUrlLoading(WebView view, String url) {
+                // Android 5–6 memanggil versi lama ini.
+                Uri u = Uri.parse(url);
+                if ("127.0.0.1".equals(u.getHost())) return false;
+                try { startActivity(new Intent(Intent.ACTION_VIEW, u)); } catch (Exception ignored) { }
+                return true;
+            }
         });
         ui.setWebChromeClient(new WebChromeClient() {
             @Override
@@ -289,9 +333,16 @@ public class MainActivity extends Activity {
             Map<String, String> h = new HashMap<>();
             h.put("Accept", "application/vnd.github+json");
             h.put("User-Agent", "Fayles");
-            String s = Yt.http("GET", "https://api.github.com/repos/" + repo + "/releases/latest", null, h);
+            String s = Yt.http("GET", "https://api.github.com/repos/" + repo + "/releases?per_page=20", null, h);
             if (s == null) return;
-            JSONObject j = new JSONObject(s);
+            // Ambil rilis Android terbaru (tag v2.x), lewati rilis versi PC.
+            JSONArray rels = new JSONArray(s);
+            JSONObject j = null;
+            for (int k = 0; k < rels.length() && j == null; k++) {
+                JSONObject r = rels.optJSONObject(k);
+                if (r != null && !r.optBoolean("draft") && !r.optBoolean("prerelease") && r.optString("tag_name").startsWith("v")) j = r;
+            }
+            if (j == null) return;
             String tag = j.optString("tag_name", "");
             int build;
             try { build = Integer.parseInt(tag.replaceAll(".*\\.", "")); } catch (Exception e) { return; }
@@ -370,7 +421,7 @@ public class MainActivity extends Activity {
 
     private void startRecognize() {
         if (recBusy) return;
-        if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+        if (Build.VERSION.SDK_INT >= 23 && checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
             requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO}, REQ_MIC);
             return;
         }
@@ -429,14 +480,12 @@ public class MainActivity extends Activity {
                 if (controller == null) return;
                 List<MediaItem> list = items(json);
                 controller.addMediaItems(list);
-                try {
-                    JSONArray q = new JSONArray(queueJson), add = new JSONArray(json);
-                    for (int i = 0; i < add.length(); i++) q.put(add.get(i));
-                    queueJson = q.toString();
-                } catch (Exception ignored) { }
+                try { appendQueueJson(new JSONArray(json)); } catch (Exception ignored) { }
             });
         }
         @JavascriptInterface public String getQueue() { return queueJson; }
+        @JavascriptInterface public void setAutoplay(boolean on) { PlaybackService.autoplay = on; }
+        @JavascriptInterface public void setRecent(String json) { try { PlaybackService.setRecent(new JSONArray(json)); } catch (Exception ignored) { } }
         @JavascriptInterface public String getState() { return PlaybackService.state(); }
         @JavascriptInterface public void play() { main.post(() -> { if (controller != null) { if (controller.getPlaybackState() == Player.STATE_IDLE) controller.prepare(); controller.play(); } }); }
         @JavascriptInterface public void pause() { main.post(() -> { if (controller != null) controller.pause(); }); }
@@ -450,6 +499,7 @@ public class MainActivity extends Activity {
         @JavascriptInterface public String drainListen() { return PlaybackService.drainListen(); }
         @JavascriptInterface public void setQuality(String q) { Np.quality = "data".equals(q) ? "data" : "high"; }
         @JavascriptInterface public void setEq(int preset) { main.post(() -> PlaybackService.setEq(preset)); }
+        @JavascriptInterface public void setAudio(String json) { main.post(() -> { try { PlaybackService.setAudio(new JSONObject(json)); } catch (Exception ignored) { } }); }
 
         // --- akun Fayles (server Apps Script) ---
         @JavascriptInterface public void acct(String reqId, String body) {

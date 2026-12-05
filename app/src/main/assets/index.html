@@ -312,6 +312,29 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:15px;heigh
 .lfctrl .big{background:#fff;color:#000;width:68px;height:68px}
 .lfctrl .ib svg{width:28px;height:28px}
 .lffs{display:flex;gap:4px}
+.lf .lftop,.lf .lfbot{display:none}
+.lf.ttl .lftop{display:flex;pointer-events:none}.lf.ttl .lftop .ib,.lf.ttl .lffs{display:none}
+.lf>.lfhint{position:absolute;left:50%;bottom:max(22px,env(safe-area-inset-bottom));transform:translateX(-50%);font-size:12.5px;padding:7px 14px;border-radius:99px;background:rgba(0,0,0,.35);color:rgba(255,255,255,.85);backdrop-filter:blur(10px);transition:opacity .6s;pointer-events:none;white-space:nowrap;z-index:2}
+.lfhint.off{opacity:0}
+.lf[data-al=center] .lfl p{text-align:center;transform-origin:center}
+.lf[data-al=right] .lfl p{text-align:right;transform-origin:right center}
+.lf[data-font=serif] .lfl p{font-family:Georgia,'Noto Serif',serif;letter-spacing:-.01em}
+.lf[data-font=bulat] .lfl p{font-family:'Nunito','Varela Round','Quicksand',system-ui,sans-serif;font-weight:800}
+.lf[data-font=tipis] .lfl p{font-weight:500;letter-spacing:-.01em}
+.lf[data-font=mono] .lfl p{font-family:ui-monospace,'Roboto Mono',monospace;font-weight:700;letter-spacing:-.03em}
+.lf[data-bg=hitam] .lbg{display:none}
+.lf[data-bg=aksen]{background:linear-gradient(160deg,color-mix(in srgb,var(--acc) 85%,#000),color-mix(in srgb,var(--acc) 35%,#000))}.lf[data-bg=aksen] .lbg{display:none}
+.lf[data-bg=senja]{background:linear-gradient(170deg,#ff7a59,#c2378b 50%,#3b1c6e)}.lf[data-bg=senja] .lbg{display:none}
+.lf[data-bg=laut]{background:linear-gradient(170deg,#0f9bd7,#1b4f9c 55%,#0b1d42)}.lf[data-bg=laut] .lbg{display:none}
+.lf[data-bg=hutan]{background:linear-gradient(170deg,#3fa86b,#1d5e45 55%,#0b241c)}.lf[data-bg=hutan] .lbg{display:none}
+.lf[data-hl=aksen] .lfl p.on{color:color-mix(in srgb,var(--acc) 55%,#fff)}
+.lf[data-hl=kuning] .lfl p.on{color:#ffd84d;text-shadow:0 0 30px rgba(255,216,77,.4)}
+.lf[data-hl=cyan] .lfl p.on{color:#6ff3ff;text-shadow:0 0 30px rgba(111,243,255,.4)}
+.lf[data-hl=pink] .lfl p.on{color:#ff8fc7;text-shadow:0 0 30px rgba(255,143,199,.45)}
+.lf[data-dim=off] .lfl p{color:rgba(255,255,255,.62);filter:none}
+.lf.lfprev{z-index:auto;margin:8px 16px 0;height:210px;border-radius:22px;position:relative;display:flex;flex-direction:column;justify-content:center;padding:0 18px;overflow:hidden;color:#fff;background:#111}
+.lfprev .lfl{padding:0;mask-image:none;-webkit-mask-image:none;flex:none;overflow:hidden}
+.lfprev .lfl p{cursor:default}
 .roombar{position:sticky;top:56px;z-index:19;margin:8px 16px 0;border-radius:16px;padding:10px 12px;display:flex;align-items:center;gap:10px;font-size:13.5px}
 .roombar b{font-variant-numeric:tabular-nums;letter-spacing:.06em}
 .roombar .sp{flex:1}
@@ -349,9 +372,50 @@ textarea.ta:focus{border-color:var(--acc)}
 .rec h3{margin:0;font-size:24px;letter-spacing:-.02em}
 .rec p{color:var(--mute);margin:6px 0 0;max-width:320px}
 .rec .found{width:min(78vw,280px);aspect-ratio:1;border-radius:22px;object-fit:cover;box-shadow:var(--sh);margin-bottom:18px;background:var(--t2)}
+.tg{width:46px;height:28px;border-radius:99px;background:var(--t2);position:relative;flex:none;transition:background .2s}
+.tg::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 1px 4px #0004;transition:transform .2s}
+.tg.on{background:var(--acc)}.tg.on::after{transform:translateX(18px)}
+.chips.wrap{flex-wrap:wrap;overflow:visible}
+.rng{padding:10px 16px 14px}.rng label{display:flex;justify-content:space-between;font-size:14.5px;font-weight:600;margin-bottom:6px}.rng label span{color:var(--mute);font-weight:500}
+input[type=range]{width:100%;accent-color:var(--acc);height:28px}
+.eqb{display:flex;justify-content:space-between;gap:6px;padding:8px 16px 16px;height:190px}
+.eqb div{flex:1;display:flex;flex-direction:column;align-items:center;gap:6px;font-size:11.5px;color:var(--mute)}
+.eqb input{writing-mode:vertical-lr;direction:rtl;width:28px;height:130px;flex:none}
+.eqb b{font-size:12px;color:var(--ink)}
+.hpill{font-size:11px;font-weight:800;padding:3px 8px;border-radius:99px;background:var(--acc);color:var(--onacc);vertical-align:3px;margin-left:6px}
+.rnow{display:flex;gap:12px;align-items:center;padding:10px;border-radius:18px;margin:6px 0 10px}
+.rnow img{width:56px;height:56px;border-radius:12px;object-fit:cover;flex:none}
+.rnow b{display:block;font-size:15.5px}.rnow small{display:block;color:var(--mute);font-size:12.5px}
+.rcode{display:flex;align-items:flex-end;justify-content:space-between;gap:10px;margin:4px 2px 12px}.rcode small{color:var(--mute);font-size:12px}
+.rmem{display:flex;gap:12px;overflow-x:auto;padding:2px 2px 10px;scrollbar-width:none}
+.rmem>div{display:flex;flex-direction:column;align-items:center;gap:4px;flex:none;width:54px}
+.rmem .avs{background:hsl(var(--h) 60% 50%);color:#fff}.rmem small{font-size:11.5px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:54px}
+.remo{display:flex;justify-content:space-between;gap:6px;margin:2px 0 10px}
+.remo button{flex:1;height:44px;border-radius:14px;background:var(--t1);font-size:22px;transition:transform .15s}.remo button:active{transform:scale(1.25)}
+.rchat{max-height:34vh;overflow-y:auto;display:flex;flex-direction:column;gap:6px;padding:4px 2px}
+.rmsg{align-self:flex-start;max-width:85%;padding:8px 12px;border-radius:16px 16px 16px 6px;background:var(--t1);font-size:14px;line-height:1.35}
+.rmsg b{display:block;font-size:11.5px;color:var(--mute)}
+.rmsg.me{align-self:flex-end;border-radius:16px 16px 6px 16px;background:var(--acc);color:var(--onacc)}.rmsg.me b{color:inherit;opacity:.75}
+.rmsg.req{max-width:100%;align-self:stretch}
+.rsong{display:flex;gap:10px;align-items:center;margin-top:6px}.rsong img{width:40px;height:40px;border-radius:9px;object-fit:cover}.rsong span{flex:1}.rsong small{display:block;color:var(--mute);font-size:12px}
+.femo{position:fixed;bottom:120px;font-size:40px;z-index:95;pointer-events:none;animation:femo 2.6s ease-out forwards}
+@keyframes femo{0%{transform:translateY(0) scale(.6);opacity:0}15%{opacity:1;transform:translateY(-40px) scale(1.1)}100%{transform:translateY(-55vh) scale(1);opacity:0}}
+.bdg{display:inline-flex;gap:3px;vertical-align:-3px;margin-left:5px}
+.bdg i{width:18px;height:18px;border-radius:50%;display:grid;place-items:center;color:#fff;font-style:normal}
+.bdg i svg{width:12px;height:12px}
+.prof h3 .bdg i{width:19px;height:19px}
+.streak{display:inline-flex;align-items:center;gap:4px;font-weight:700;font-size:12.5px;padding:3px 9px;border-radius:99px;background:linear-gradient(135deg,#ff8a3d,#ff4d6d);color:#fff;margin-top:6px}
+.ann{margin:12px 16px 0;border-radius:20px;padding:14px 14px 14px 16px;display:flex;gap:12px;align-items:flex-start}
+.ann .ic{width:38px;height:38px;border-radius:12px;display:grid;place-items:center;background:var(--acc);color:var(--onacc);flex:none}.ann .ic svg{width:20px;height:20px}
+.ann p{margin:2px 0 0;font-size:14px;line-height:1.4}.ann b{font-size:12px;letter-spacing:.05em;color:var(--mute)}
+.adst{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin:0 16px}
+.adst div{border-radius:18px;padding:14px}.adst b{display:block;font-size:26px;letter-spacing:-.02em}.adst span{font-size:12.5px;color:var(--mute)}
+.urow{display:flex;gap:12px;align-items:center;width:100%;padding:11px 16px;text-align:left;border-bottom:1px solid var(--line)}
+.urow:last-child{border-bottom:0}.urow>span:nth-child(2){flex:1;overflow:hidden}.urow small{display:block;color:var(--mute);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .chlog{margin:0 4px 14px;padding-left:18px;color:var(--mute);font-size:14px;line-height:1.6}
 .toast{position:fixed;left:50%;top:14px;transform:translate(-50%,-20px);opacity:0;z-index:95;padding:10px 18px;border-radius:999px;font-size:14px;transition:.3s;pointer-events:none;max-width:calc(100% - 32px);text-align:center}
 .toast.show{opacity:1;transform:translate(-50%,0)}
+@media(min-width:1200px){#view{max-width:1150px;margin-inline:auto}}
 @media(min-width:900px){.npin{grid-template-columns:minmax(0,440px) minmax(0,1fr);gap:48px;padding-top:20px}.pane{position:sticky;top:0;height:calc(100vh - 80px)}.qp{grid-auto-columns:420px}h2{margin-inline:24px}.pad,.row{padding-inline:24px}.rail,.chips{padding-inline:24px}}
 @media(prefers-reduced-motion:reduce){.np,.pill,.mini,.cover,.lyr p,.sheet,.slide .fx,.slide .orb{transition:none;animation:none}}
 </style>
@@ -393,7 +457,7 @@ textarea.ta:focus{border-color:var(--acc)}
 </section>
 <section class="lf" id="lf" aria-label="Lirik layar penuh"><div class="lbg" id="lfbg"></div>
   <div class="lftop"><button class="ib" id="lfclose" aria-label="Tutup lirik"></button><img id="lfcov" alt=""><div class="t"><b id="lftit"></b><small id="lfart"></small></div><div class="lffs"><button class="ib" id="lfm" aria-label="Perkecil teks">A−</button><button class="ib" id="lfp" aria-label="Perbesar teks">A+</button></div></div>
-  <div class="lfl" id="lfl"></div>
+  <div class="lfl" id="lfl"></div><div class="lfhint" id="lfhint">Geser ke bawah atau tekan kembali untuk keluar</div>
   <div class="lfbot"><div class="lfbar" id="lfbar"><i id="lfbi"></i></div><div class="lftimes"><span id="lfc">0:00</span><span id="lfd">0:00</span></div>
   <div class="lfctrl"><button class="ib" id="lfprev" aria-label="Sebelumnya"></button><button class="big" id="lfpp" aria-label="Putar atau jeda"></button><button class="ib" id="lfnext" aria-label="Berikutnya"></button></div></div>
 </section>
@@ -494,7 +558,7 @@ const clean=t=>({id:t.id,title:t.title,artist:t.artist||'',album:t.album||'',thu
 const S={live:false,tab:'home',q:'',sf:'songs',res:null,sugg:[],coll:null,libTab:'liked',queue:[],qi:-1,nativeQ:false,shuffle:false,repeat:0,
  liked:LS.get('liked',[]),pls:LS.get('pls',[]),hist:LS.get('hist',[]),plays:LS.get('plays',{}),months:LS.get('months',{}),searches:LS.get('searches',[]),
  locals:[],home:null,homeParams:'',homeChip:'',lyr:null,li:-1,pane:'lyr',uscroll:0,ytAcct:null,yt:{liked:null,hist:null,pls:null},sleep:null,counted:null,
- tok:LS.get('tok',''),user:LS.get('user',null),theme:LS.get('theme','light'),accent:LS.get('accent','mono'),quality:LS.get('quality','high'),eq:LS.get('eq',0),speed:LS.get('speed',1),lfSize:LS.get('lfSize',0),newrel:null,room:null};
+ tok:LS.get('tok',''),user:LS.get('user',null),theme:LS.get('theme','light'),accent:LS.get('accent','mono'),quality:LS.get('quality','high'),eq:LS.get('eq',0),speed:LS.get('speed',1),lfSize:LS.get('lfSize',0),newrel:null,room:null,autoplay:LS.get('autoplay',true)};
 const L={},C={};let lc=0;
 const reg=l=>{const k='l'+(lc++);L[k]=l;return k}, regC=c=>{const k='c'+(lc++);C[k]=c;return k};
 const resolveT=t=>(t&&DEMOI[t.id])||t;
@@ -518,10 +582,10 @@ matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change',()=>{if(S
 
 /* ---------- akun Fayles ---------- */
 let rq=0;const pend={};
-function acct(body){return new Promise(res=>{if(!NB||!FaylesNative.acct){res({ok:false,code:'NO_SERVER',message:'Akun tersedia di aplikasi Android'});return}const id='r'+(++rq);pend[id]=res;setTimeout(()=>{if(pend[id]){delete pend[id];res({ok:false,message:'Server akun tidak menjawab. Periksa internet.'})}},45000);FaylesNative.acct(id,JSON.stringify(body))})}
+function acct(body){return new Promise(res=>{if(S.desk){fetch('api/acct',{method:'POST',headers:{'Content-Type':'text/plain'},body:JSON.stringify(body)}).then(r=>r.json()).then(res).catch(()=>res({ok:false,message:'Tidak bisa terhubung ke server akun. Periksa internet.'}));return}if(!NB||!FaylesNative.acct){res({ok:false,code:'NO_SERVER',message:'Akun tersedia di aplikasi Android'});return}const id='r'+(++rq);pend[id]=res;setTimeout(()=>{if(pend[id]){delete pend[id];res({ok:false,message:'Server akun tidak menjawab. Periksa internet.'})}},45000);FaylesNative.acct(id,JSON.stringify(body))})}
 window.faylesAcct=o=>{const f=pend[o.id];if(f){delete pend[o.id];f(o.res)}};
 const signedIn=()=>!!S.tok;
-function setSession(r){S.tok=r.token;S.user=r.user;LS.set('tok',r.token);LS.set('user',r.user);hideAuth();render();cloudLoad();}
+function setSession(r){S.tok=r.token;S.user=r.user;if('announce' in r)S.announce=r.announce;LS.set('tok',r.token);LS.set('user',r.user);hideAuth();render();cloudLoad();}
 let authMode='login',authEmail='';
 const authLogo=()=>`<div class="logoBig">${svg('logo')}</div>`;
 function showAuth(mode){authMode=mode||authMode;const a=$('#auth');a.classList.add('show');a.innerHTML=authHtml();}
@@ -565,10 +629,10 @@ async function authSubmit(){
  if(authMode==='forgot'){showAuth('reset');toast('Kode dikirim ke email kalau akunnya terdaftar');return}
  setSession(r);toast(authMode==='register'?'Akun dibuat! Selamat datang, '+(r.user.name||''):'Selamat datang kembali');
 }
-async function checkSession(){if(!S.tok)return;const r=await acct({action:'me',token:S.tok});if(r&&r.code==='TOKEN'){S.tok='';LS.set('tok','');S.user=null;LS.set('user',null);gate()}else if(r&&r.ok){S.user=r.user;LS.set('user',r.user);render()}}
+async function checkSession(){if(!S.tok)return;const r=await acct({action:'me',token:S.tok});if(r&&r.code==='TOKEN'){S.tok='';LS.set('tok','');S.user=null;LS.set('user',null);gate()}else if(r&&r.ok){if('announce' in r)S.announce=r.announce;const prevSt=S.user&&S.user.streak;const pend=LS.get('profPending',null);S.user=pend?{...r.user,name:S.user.name,bio:S.user.bio,photo:S.user.photo}:{...S.user,...r.user};LS.set('user',S.user);render();if(S.user.streak>1&&S.user.streak!==prevSt&&[3,7,14,30,50,100,365].includes(S.user.streak))toast('🔥 '+S.user.streak+' hari beruntun! Mantap');if(pend)profileSync().then(x=>{if(x==='ok')render()})}}
 async function gate(){
- if(!NB||signedIn())return;
- let ready=false;for(let i=0;i<10&&!ready;i++){ready=FaylesNative.acctReady&&FaylesNative.acctReady();if(!ready)await new Promise(r=>setTimeout(r,400))}
+ if((!NB&&!S.desk)||signedIn())return;
+ let ready=!!S.desk;for(let i=0;i<10&&!ready;i++){ready=FaylesNative.acctReady&&FaylesNative.acctReady();if(!ready)await new Promise(r=>setTimeout(r,400))}
  if(ready&&!signedIn())showAuth('register');
 }
 async function logout(){if(S.tok)acct({action:'logout',token:S.tok});S.tok='';S.user=null;LS.set('tok','');LS.set('user',null);render();toast('Kamu sudah keluar');gate()}
@@ -608,8 +672,9 @@ function heroH(t,k,i){const src=esc(img(t));return `<div class="hero" role="butt
 function greet(){const h=new Date().getHours();return h<11?'Selamat pagi':h<15?'Selamat siang':h<19?'Selamat sore':'Selamat malam'}
 function vHome(){
  const nm=S.user&&S.user.name?S.user.name.split(' ')[0]:'kamu';
- let o=`<div class="hello"><div class="hi"><h1 class="one">Hi, ${esc(nm)}</h1><p class="sub">${greet()} • mau dengar apa hari ini?</p></div><button class="sbtn glass" data-tab="search" aria-label="Cari lagu">${svg('search')}<span>Cari</span></button><button class="ib glass" data-recog aria-label="Kenali lagu" style="width:46px;height:46px;flex:none">${svg('mic')}</button>${S.user?`<button data-tab="me" aria-label="Akun" style="flex:none;border-radius:50%">${avH(S.user,'avs')}</button>`:''}</div>`;
+ let o=`<div class="hello"><div class="hi"><h1 class="one">Hi, ${esc(nm)}</h1><p class="sub">${greet()}${S.user&&S.user.streak>1?' • 🔥 '+S.user.streak+' hari':' • mau dengar apa hari ini?'}</p></div><button class="sbtn glass" data-tab="search" aria-label="Cari lagu">${svg('search')}<span>Cari</span></button><button class="ib glass" data-recog aria-label="Kenali lagu" style="width:46px;height:46px;flex:none">${svg('mic')}</button>${S.user?`<button data-tab="me" aria-label="Akun" style="flex:none;border-radius:50%">${avH(S.user,'avs')}</button>`:''}</div>`;
  if(S.room)o+=roomBar();
+ if(S.announce&&S.announce.text&&LS.get('annSeen',0)!==S.announce.at)o+=`<div class="ann glass"><span class="ic">${svg('info')}</span><div style="flex:1"><b>PENGUMUMAN FAYLES</b><p>${esc(S.announce.text)}</p>${S.announce.link?`<a class="btn g" href="${esc(S.announce.link)}" style="margin-top:10px;min-height:36px;padding:6px 14px;text-decoration:none">Buka</a>`:''}</div><button class="ib" data-anndone aria-label="Tutup pengumuman">${svg('plus').replace('<svg','<svg style="transform:rotate(45deg)"')}</button></div>`;
  const chips=S.live?(S.home&&S.home.chips||[]):DEMO_CHIPS.map(t=>({title:t,params:t}));
  if(S.homeChip){
   o+=`<div class="filterbar"><button class="chip" data-hc="">${svg('back').replace('<svg','<svg style="width:16px;height:16px;display:inline;vertical-align:-3px"')} Semua</button><h2 style="margin:0;flex:1">${esc(S.homeChip)}</h2></div>`;
@@ -688,20 +753,28 @@ function statsData(){
  const arr=Object.values(S.plays),ms=arr.reduce((a,x)=>a+(x.ms||0),0),n=arr.reduce((a,x)=>a+(x.n||0),0);
  return{min:Math.round(ms/60000),n,songs:arr.filter(x=>x.ms>20000).length,top:[...arr].sort((a,b)=>(b.ms||0)-(a.ms||0)).slice(0,5)};
 }
+const BADGE={verified:['Terverifikasi','#1d9bf0','<path d="m5 12.5 4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>'],dev:['Pengembang Fayles','#111','<path d="m8 8-4 4 4 4M16 8l4 4-4 4" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>'],vip:['VIP','#e0a100','<path d="M4 18h16l-1.5-9-4.5 4-2-6-2 6-4.5-4z" fill="currentColor"/>'],artist:['Musisi','#8b5cf6','<path d="M9 18V6l10-2v12" fill="none" stroke="currentColor" stroke-width="2.4"/><circle cx="7" cy="18" r="2.6" fill="currentColor"/><circle cx="17" cy="16" r="2.6" fill="currentColor"/>'],early:['Pengguna awal','#ff6b3d','<path d="m12 3 2.6 5.6 6 .7-4.5 4.1 1.2 6L12 16.4 6.7 19.4l1.2-6L3.4 9.3l6-.7z" fill="currentColor"/>'],mod:['Moderator','#16a34a','<path d="M12 3 5 6v6c0 4 3 7 7 9 4-2 7-5 7-9V6z" fill="currentColor"/>']};
+const BORDER=['verified','dev','vip','artist','early','mod'];
+const bdgH=u=>{const b=(u&&u.badges||[]).filter(x=>BADGE[x]).sort((a,c)=>BORDER.indexOf(a)-BORDER.indexOf(c));return b.length?`<span class="bdg">${b.map(x=>`<i title="${BADGE[x][0]}" aria-label="${BADGE[x][0]}" style="background:${BADGE[x][1]}"><svg viewBox="0 0 24 24">${BADGE[x][2]}</svg></i>`).join('')}</span>`:''};
+const streakH=u=>u&&u.streak>0?`<span class="streak">🔥 ${u.streak} hari beruntun</span>`:'';
 const avH=(u,cls)=>`<span class="${cls}">${u&&u.photo?`<img src="${esc(u.photo)}" alt="">`:esc(u&&u.name?u.name[0].toUpperCase():'F')}</span>`;
 const miH=(attr,ic,title,sub,em)=>`<button class="mi" ${attr}><span class="ic">${ic&&ic[0]==='<'?ic:svg(ic)}</span><span>${title}${sub?`<small>${sub}</small>`:''}</span>${em?`<em>${em}</em>`:''}${svg('chev').replace('<svg','<svg class="chev"')}</button>`;
-const subHead=t=>`<div class="subh"><button class="ib" data-mepage="" aria-label="Kembali">${svg('back')}</button><h1>${t}</h1></div>`;
+const subHead=(t,up='')=>`<div class="subh"><button class="ib" data-mepage="${up}" aria-label="Kembali">${svg('back')}</button><h1>${t}</h1></div>`;
 function vMe(){
  const u=S.user,ya=S.ytAcct,pg=S.mePage;
  if(NB&&S.live&&!ya)loadYtAcct();
  if(pg==='act')return vMeAct();
+ if(pg==='audio')return vAudio();
+ if(pg==='lyr')return vLyrStyle();
+ if(pg==='admin')return vAdmin();
  if(pg==='play')return subHead('Pemutaran')+`<div class="menu glass" style="margin-top:14px">
   ${miH('data-qual','hq','Kualitas audio',S.quality==='high'?'Terbaik (bitrate tertinggi)':'Hemat data','Ubah')}
-  ${miH('data-eqs','eq','Equalizer',esc(eqName()),'Atur')}
+  ${miH('data-mepage="audio"','eq','Suara & equalizer',esc(eqName()),'')}
   ${miH('data-speeds','clock','Kecepatan putar','',String(S.speed).replace('.',',')+'×')}
   ${miH('data-sleep','moon','Timer tidur','',S.sleep?sleepLabel():'Mati')}
+  <button class="mi" data-autoplay><span class="ic">${svg('shuffle')}</span><span>Putar otomatis lagu serupa<small>Saat antrean habis, lanjut lagu mirip tanpa mengulang</small></span><i class="tg ${S.autoplay?'on':''}"></i></button>
   ${miH('data-add','note','Putar file dari HP','File tidak diunggah ke mana pun','')}</div>`;
- if(pg==='look')return subHead('Tampilan')+`<div class="grp">TEMA</div><div class="pad" style="margin-bottom:6px"><div class="seg" style="display:flex">${[['dark','Gelap'],['light','Terang'],['auto','Otomatis']].map(([v,l])=>`<button style="flex:1" data-theme="${v}" class="${S.theme===v?'on':''}">${l}</button>`).join('')}</div></div><div class="grp">WARNA AKSEN</div><p class="sub pad" style="font-size:13px;margin:0 0 8px">Untuk tombol, tab, dan penanda yang aktif</p><div class="sw">${ACCENTS.map(([v,l,h])=>`<div><button data-acc="${v}" class="${S.accent===v?'on':''}" aria-label="${l}" style="background:${h===null?'linear-gradient(135deg,#0b0b0e 50%,#f2f2f5 50%)':h===-1?'conic-gradient(#ff4f7b,#ffb84d,#4dd2ff,#9b6bff,#ff4f7b)':`hsl(${h} 78% 52%)`}"></button><span>${l}</span></div>`).join('')}</div>`;
+ if(pg==='look')return subHead('Tampilan')+`<div class="grp">TEMA</div><div class="pad" style="margin-bottom:6px"><div class="seg" style="display:flex">${[['dark','Gelap'],['light','Terang'],['auto','Otomatis']].map(([v,l])=>`<button style="flex:1" data-theme="${v}" class="${S.theme===v?'on':''}">${l}</button>`).join('')}</div></div><div class="grp">LIRIK</div><div class="menu glass">${miH('data-mepage="lyr"','note','Tampilan lirik','Ukuran, huruf, rata, latar, warna sorot','')}</div><div class="grp">WARNA AKSEN</div><p class="sub pad" style="font-size:13px;margin:0 0 8px">Untuk tombol, tab, dan penanda yang aktif</p><div class="sw">${ACCENTS.map(([v,l,h])=>`<div><button data-acc="${v}" class="${S.accent===v?'on':''}" aria-label="${l}" style="background:${h===null?'linear-gradient(135deg,#0b0b0e 50%,#f2f2f5 50%)':h===-1?'conic-gradient(#ff4f7b,#ffb84d,#4dd2ff,#9b6bff,#ff4f7b)':`hsl(${h} 78% 52%)`}"></button><span>${l}</span></div>`).join('')}</div>`;
  if(pg==='conn')return subHead('Koneksi')+`<div class="menu glass" style="margin-top:14px">
   ${miH('data-ytc','yt','YouTube Music',ya&&ya.loggedIn?'Terhubung'+(ya.name?' sebagai '+esc(ya.name):''):'Impor lagu disukai & playlist-mu',ya&&ya.loggedIn?'Putuskan':'Hubungkan')}
   ${miH('data-spotify','spot','Spotify','Impor playlist lewat link','Impor')}</div>`;
@@ -710,11 +783,12 @@ function vMe(){
   ${u?miH('data-chpw','eye','Ganti sandi','Kode dikirim ke '+esc(u.email),''):''}
   ${miH('data-clrhist','trash','Hapus riwayat & statistik','Tidak bisa dibatalkan','')}</div>`;
  let o=`<div class="pad"><h1>Akun</h1></div><div class="prof glass">${avH(u,'avbig')}<div>`;
- o+=u?`<h3>${esc(u.name||'Pengguna Fayles')}</h3><p class="sub one">${esc(u.email)}</p>${u.bio?`<p class="bio">${esc(u.bio)}</p>`:''}`:`<h3>Belum masuk</h3><p class="sub">Daftar untuk menyimpan lagu, playlist, dan recap di semua HP.</p>`;
+ o+=u?`<h3>${esc(u.name||'Pengguna Fayles')}${bdgH(u)}</h3><p class="sub one">${esc(u.email)}</p>${u.bio?`<p class="bio">${esc(u.bio)}</p>`:''}${streakH(u)}`:`<h3>Belum masuk</h3><p class="sub">Daftar untuk menyimpan lagu, playlist, dan recap di semua HP.</p>`;
  o+=`</div></div>`;
  if(!u)o+=`<div class="bar pad" style="margin-top:12px"><button class="btn w" data-auth="register" style="flex:1">Daftar</button><button class="btn g" data-auth="login" style="flex:1">Masuk</button></div>`;
  else o+=`<div class="pad" style="margin-top:12px"><button class="btn g full" data-editprof>${svg('edit')} Edit profil</button></div>`;
  const st=statsData(),ck=monthKey();
+ if(u&&u.admin)o+=`<div class="grp">PEMILIK</div><div class="menu glass">${miH('data-mepage="admin"','shield','Dashboard Fayles','Pengguna, centang biru & lencana, pengumuman','')}</div>`;
  o+=`<div class="grp">AKTIVITAS</div><div class="menu glass">
   ${miH('data-mepage="act"','chart','Recap & statistik',`${st.min.toLocaleString('id-ID')} menit • ${st.n} kali putar`,recapData(ck)?'Baru':'')}</div>`;
  o+=`<div class="grp">MUSIK</div><div class="menu glass">
@@ -732,6 +806,22 @@ function vMe(){
  o+=`<div class="credit" style="padding-top:30px"><div class="logo" style="margin:0 auto 10px;width:40px;height:40px;border-radius:12px">${svg('logo')}</div>Fayles ${esc(NB&&FaylesNative.version?FaylesNative.version():'web')}<br>Dibuat oleh <b>Affandi Ahnaf Bahtiar</b></div>`;
  return o;
 }
+let ADM=null,admQ='';
+async function loadAdmin(){ADM={loading:true};const r=await acct({action:'admin_users',token:S.tok});ADM=r&&r.ok?r:{error:r&&r.message||'Gagal memuat'};if(S.mePage==='admin')render()}
+function vAdmin(){let o=subHead('Dashboard Fayles');
+ if(!ADM){loadAdmin();ADM={loading:true}}
+ if(ADM.loading)return o+`<div style="margin-top:14px">${skRows(6)}</div>`;
+ if(ADM.error)return o+`<div class="empty"><b>Dashboard belum bisa dibuka</b>${esc(ADM.error)}${/dikenal/.test(ADM.error)?'<br>Server akun perlu diperbarui ke versi terbaru.':''}<br><button class="btn g" data-admreload style="margin-top:12px">Coba lagi</button></div>`;
+ const st=ADM.stats,q=admQ.toLowerCase(),list=ADM.users.filter(u=>!q||(u.name+' '+u.email).toLowerCase().includes(q)).sort((a,b)=>b.last-a.last);
+ o+=`<div class="grp">RINGKASAN</div><div class="adst"><div class="glass"><b>${st.total}</b><span>Total pengguna</span></div><div class="glass"><b>${st.today}</b><span>Aktif hari ini</span></div><div class="glass"><b>${st.newWeek}</b><span>Baru 7 hari</span></div><div class="glass"><b>${ADM.users.filter(u=>u.badges.includes('verified')).length}</b><span>Centang biru</span></div></div>`;
+ o+=`<div class="grp">PENGUMUMAN DI BERANDA</div><form id="annf" class="pad"><textarea class="ta" id="anntext" maxlength="300" placeholder="Contoh: Fayles 2.0.8 sudah rilis! Update sekarang ya 🎉">${esc(ADM.announce&&ADM.announce.text||'')}</textarea><div class="inp" style="margin-top:8px"><input id="annlink" placeholder="Link (opsional), mis. saluran WhatsApp" value="${esc(ADM.announce&&ADM.announce.link||'')}"></div><div class="bar" style="margin-top:10px"><button class="btn w" style="flex:1">Tampilkan ke semua</button>${ADM.announce?'<button type="button" class="btn g" data-annclear>Hapus</button>':''}</div></form>`;
+ o+=`<div class="grp">PENGGUNA (${list.length})</div><form class="search glass" id="admsf" style="margin-top:0">${svg('search')}<input id="admq" type="search" placeholder="Cari nama atau email" value="${esc(admQ)}" autocomplete="off"></form><div class="menu glass" style="margin-top:10px">${list.slice(0,200).map(u=>`<button class="urow" data-admuser="${esc(u.email)}">${avH({name:u.name},'avs')}<span><b>${esc(u.name||'-')}${bdgH(u)}</b><small>${esc(u.email)}</small><small>${u.streak?'🔥 '+u.streak+' hari • ':''}${u.logins}× masuk • aktif ${ago(u.last)}</small></span>${svg('chev').replace('<svg','<svg style="width:18px;height:18px;opacity:.45"')}</button>`).join('')||'<p class="note">Tidak ada yang cocok.</p>'}</div>`;
+ return o+`<p class="note">Data diambil langsung dari Google Sheet "Fayles Pengguna". Sandi tidak pernah terlihat di sini.</p>`}
+function ago(t){if(!t)return'-';const d=(Date.now()-t)/1000;return d<3600?Math.max(1,Math.round(d/60))+' mnt lalu':d<86400?Math.round(d/3600)+' jam lalu':d<86400*30?Math.round(d/86400)+' hari lalu':new Date(t).toLocaleDateString('id-ID')}
+function admUserSheet(email){const u=ADM.users.find(x=>x.email===email);if(!u)return;
+ openSheet(`<h4>${esc(u.name)}${bdgH(u)}</h4><p class="sub" style="margin-top:-4px">${esc(u.email)}</p><p class="sub" style="font-size:13px">Daftar ${u.joined?new Date(u.joined).toLocaleDateString('id-ID'):'-'} • ${u.logins}× masuk • streak terbaik ${u.best} hari${u.device?' • '+esc(u.device):''}</p>${u.bio?`<p style="margin:6px 0 10px">“${esc(u.bio)}”</p>`:''}
+ <b style="display:block;margin:12px 2px 8px">Lencana</b><div class="menu glass">${BORDER.map(k=>`<button class="mi" data-admbadge="${k}" data-email="${esc(u.email)}"><span class="ic" style="background:${BADGE[k][1]};color:#fff"><svg viewBox="0 0 24 24" style="width:16px;height:16px">${BADGE[k][2]}</svg></span><span>${BADGE[k][0]}</span><i class="tg ${u.badges.includes(k)?'on':''}"></i></button>`).join('')}</div>
+ <b style="display:block;margin:16px 2px 8px">Kirim email ke pengguna ini</b><form id="admmail" data-email="${esc(u.email)}"><div class="inp"><input id="amsubj" maxlength="120" placeholder="Judul"></div><textarea class="ta" id="ambody" maxlength="3000" placeholder="Pesan" style="margin-top:8px"></textarea><button class="btn w full" style="margin-top:10px">Kirim email</button></form>`)}
 function vMeAct(){
  const st=statsData(),ck=monthKey(),pk=prevMonthKey();
  let o=subHead('Recap & statistik')+`<div class="grp">RECAP</div>`;
@@ -754,7 +844,7 @@ function render(){
  for(const k in L)delete L[k];for(const k in C)delete C[k];
  $('#view').innerHTML=S.coll?vColl():S.tab==='home'?vHome():S.tab==='search'?vSearch():S.tab==='lib'?vLib():vMe();
  $$('.tabs [data-tab]').forEach(b=>b.classList.toggle('on',b.dataset.tab===S.tab));
- movePill();markNow();hdrAv();
+ movePill();markNow();hdrAv();const lp=$('#lysprev');if(lp)lysApply(lp);
 }
 function hdrAv(){const e=$('#hav');if(e)e.innerHTML=S.user&&S.user.name?esc(S.user.name[0].toUpperCase()):svg('user').replace('<svg','<svg style="width:20px;height:20px"')}
 function movePill(){const b=$(`.tabs [data-tab="${S.tab}"]`),p=$('#pill');if(b){p.style.left=b.offsetLeft+'px';p.style.width=b.offsetWidth+'px'}}
@@ -831,7 +921,6 @@ function playList(arr,i=0,shuf=false){
   NS.t=0;NS.d=cur().dur||0;NS.p=true;NS.at=performance.now();
   FaylesNative.setQueue(JSON.stringify(q.map(clean)),S.qi,0);
   onTrack(cur());updPlay();
-  if(S.live&&q.length<=2)radio(cur());
   return;
  }
  if(NB&&S.nativeQ)FaylesNative.pause();
@@ -840,12 +929,14 @@ function playList(arr,i=0,shuf=false){
  S.queue=q;load(i);
  if(S.live&&q.length<=2&&isYt(q[i]))radio(q[i]);
 }
-async function radio(t){try{const r=await api('api/next?id='+encodeURIComponent(t.id));if(cur()?.id!==t.id)return;const seen=new Set(S.queue.map(x=>x.id)),add=r.filter(x=>!seen.has(x.id));if(!add.length)return;S.queue=[...S.queue,...add];if(S.nativeQ)FaylesNative.addQueue(JSON.stringify(add.map(clean)));if(S.pane==='q')rPane()}catch{}}
+const tkey=t=>String(t&&t.title||'').toLowerCase().replace(/[(\[][^)\]]*[)\]]/g,' ').replace(/\b(feat|ft)\..*$/,' ').replace(/[^\p{L}\p{N}]+/gu,' ').trim();
+window.faylesQueueAdd=a=>{if(!Array.isArray(a))return;S.queue=[...S.queue,...a.map(resolveT)];if(S.pane==='q')rPane()};
+async function radio(t){if(S.nativeQ||!S.autoplay)return;const cid=cur()?.id;try{const r=await api('api/next?id='+encodeURIComponent(t.id));if(cur()?.id!==cid)return;const ids=new Set(S.queue.map(x=>x.id)),tk=new Set(S.queue.map(tkey)),rec=new Set(S.hist.slice(0,60).map(tkey)),per={};let add=r.filter(x=>{const k=tkey(x);if(!k||ids.has(x.id)||tk.has(k))return false;tk.add(k);ids.add(x.id);return true});const fresh=add.filter(x=>!rec.has(tkey(x)));if(fresh.length>=3)add=fresh;add=add.filter(x=>{const a=String(x.artist||'').split(/,|&/)[0].trim().toLowerCase();per[a]=(per[a]||0)+1;return per[a]<=3}).slice(0,15);if(!add.length)return;S.queue=[...S.queue,...add];if(S.nativeQ)FaylesNative.addQueue(JSON.stringify(add.map(clean)));if(S.pane==='q')rPane()}catch{}}
 function onTrack(t,push=true){
  if(!t)return;S.counted=null;meta(t);lyrics(t);
  if(push&&!t.local){S.hist=[clean(t),...S.hist.filter(x=>x.id!==t.id)].slice(0,100);LS.set('hist',S.hist)}
- markNow();if(S.pane==='q')rPane();
- if(S.live&&S.qi>=S.queue.length-2&&isYt(t))radio(t);
+ markNow();if(S.pane==='q')rPane();if(S.room&&S.room.role==='host')roomPush(true);
+ if(S.live&&!S.nativeQ&&S.qi>=S.queue.length-2&&isYt(t))radio(S.queue[S.queue.length-1]||t);
 }
 function load(i,auto=true){
  if(i<0||i>=S.queue.length)return;
@@ -967,8 +1058,30 @@ async function spotifyImport(link){
  S.pls=[p,...S.pls];LS.set('pls',S.pls);closeSheet();toast(`${found.length} dari ${tr.length} lagu berhasil diimpor`);S.coll=null;S.tab='lib';S.libTab='pls';openPl(p.id);
 }
 const EQ_P=['Normal','Bass','Vokal','Treble','Pop','Rock','Akustik','Elektronik'];
-function eqName(){return EQ_P[S.eq]||'Normal'}
-function eqSheet(){openSheet(`<h4>Equalizer</h4><p class="sub">Atur karakter suara. Berlaku untuk semua lagu.</p><div class="menu glass">${EQ_P.map((n,i)=>`<button class="mi" data-eq="${i}">${svg('eq')}<span>${n}</span>${S.eq===i?'<em>Aktif</em>':''}</button>`).join('')}</div>`)}
+const EQ_SET=[['Normal',[0,0,0,0,0]],['Bass',[6,4,0,0,0]],['Vokal',[-2,0,4,3,0]],['Treble',[0,0,0,4,6]],['Pop',[-1,2,4,2,-1]],['Rock',[5,3,-1,3,5]],['Akustik',[3,2,1,2,3]],['Elektronik',[5,3,0,2,4]],['Dangdut',[4,2,1,3,2]],['Jazz',[3,1,-1,2,4]],['Hip-hop',[6,4,1,2,3]],['Klasik',[4,2,-1,2,4]],['R&B',[5,6,1,2,3]],['Podcast',[-3,0,5,4,-1]],['Kustom',null]];
+const EQ_HZ=['60 Hz','230 Hz','910 Hz','3,6 kHz','14 kHz'];
+const REVERB=['Mati','Ruang kecil','Ruang sedang','Ruang besar','Aula','Aula besar','Panggung'];
+const SOUND_MODES=[['normal','Normal',{eq:'Normal',bass:0,virt:0,loud:0,reverb:0}],['studio','Studio',{eq:'Akustik',bass:150,virt:0,loud:150,reverb:0}],['konser','Konser',{eq:'Rock',bass:350,virt:700,loud:150,reverb:5}],['bass','Bass mantap',{eq:'Hip-hop',bass:900,virt:200,loud:100,reverb:0}],['vokal','Vokal jernih',{eq:'Vokal',bass:0,virt:150,loud:200,reverb:0}],['3d','Surround 3D',{eq:'Pop',bass:300,virt:1000,loud:100,reverb:2}],['kafe','Kafe santai',{eq:'Akustik',bass:200,virt:300,loud:0,reverb:1}],['malam','Malam (lembut)',{eq:'Klasik',bass:100,virt:0,loud:0,reverb:0}],['keras','Volume ekstra',{eq:'Pop',bass:300,virt:0,loud:800,reverb:0}]];
+function audioInit(){let a=LS.get('audio',null);if(!a){const e=EQ_SET[S.eq]||EQ_SET[0];a={mode:'normal',eq:e[0],bands:e[1].slice(),bass:0,virt:0,loud:0,reverb:0,skipSilence:false}}S.audio=a}
+audioInit();
+function audioPush(save=true){if(save)LS.set('audio',S.audio);if(NB&&FaylesNative.setAudio)try{FaylesNative.setAudio(JSON.stringify(S.audio))}catch{}}
+function eqName(){const a=S.audio;if(!a)return EQ_P[S.eq]||'Normal';const m=SOUND_MODES.find(x=>x[0]===a.mode);return(m&&a.mode!=='normal'?m[1]+' • ':'')+a.eq}
+function setSoundMode(id){const m=SOUND_MODES.find(x=>x[0]===id);if(!m)return;const c=m[2],e=EQ_SET.find(x=>x[0]===c.eq);Object.assign(S.audio,{mode:id,eq:c.eq,bands:e[1].slice(),bass:c.bass,virt:c.virt,loud:c.loud,reverb:c.reverb});audioPush()}
+function vAudio(){const a=S.audio,pc=v=>Math.round(v/10)+'%';
+ return subHead('Suara & equalizer','play')+`<div class="grp">MODE SUARA</div><div class="chips wrap" style="padding-top:0">${SOUND_MODES.map(([id,l])=>`<button class="chip ${a.mode===id?'on':''}" data-smode="${id}">${l}</button>`).join('')}</div>
+ <div class="grp">EQUALIZER</div><div class="chips wrap" style="padding-top:0">${EQ_SET.map(([n])=>`<button class="chip ${a.eq===n?'on':''}" data-eqp="${esc(n)}">${esc(n)}</button>`).join('')}</div>
+ <div class="menu glass"><div class="eqb">${a.bands.map((v,i)=>`<div><b id="eqv${i}">${v>0?'+':''}${v}</b><input type="range" min="-12" max="12" step="1" value="${v}" data-band="${i}" aria-label="${EQ_HZ[i]}"><span>${EQ_HZ[i]}</span></div>`).join('')}</div></div>
+ <div class="grp">EFEK</div><div class="menu glass">
+  <div class="rng"><label>Penguat bass <span id="fxbass">${pc(a.bass)}</span></label><input type="range" min="0" max="1000" step="50" value="${a.bass}" data-fx="bass"></div>
+  <div class="rng"><label>Surround / 3D <span id="fxvirt">${pc(a.virt)}</span></label><input type="range" min="0" max="1000" step="50" value="${a.virt}" data-fx="virt"></div>
+  <div class="rng"><label>Penguat volume <span id="fxloud">${pc(a.loud)}</span></label><input type="range" min="0" max="1000" step="50" value="${a.loud}" data-fx="loud"></div>
+  <div class="rng"><label>Gema ruangan <span>${REVERB[a.reverb]}</span></label><div class="chips wrap" style="padding:2px 0 0">${REVERB.map((r,i)=>`<button class="chip ${a.reverb===i?'on':''}" data-rev="${i}">${r}</button>`).join('')}</div></div></div>
+ <div class="grp">LAINNYA</div><div class="menu glass">
+  <button class="mi" data-skipsil><span class="ic">${svg('clock')}</span><span>Lewati bagian hening<small>Lompati jeda sunyi di awal/akhir lagu</small></span><i class="tg ${a.skipSilence?'on':''}"></i></button>
+  <button class="mi" data-resetaudio><span class="ic">${svg('eq')}</span><span>Kembalikan ke awal<small>Semua efek & equalizer ke Normal</small></span></button></div>
+ <p class="note">Efek bekerja di semua lagu, termasuk saat layar mati. Penguat volume tinggi bisa membuat suara pecah di speaker kecil.</p>`}
+
+function eqSheet(){S.tab='me';S.mePage='audio';S.coll=null;closeSheet();render();window.scrollTo(0,0);return;openSheet(`<h4>Equalizer</h4><p class="sub">Atur karakter suara. Berlaku untuk semua lagu.</p><div class="menu glass">${EQ_P.map((n,i)=>`<button class="mi" data-eq="${i}">${svg('eq')}<span>${n}</span>${S.eq===i?'<em>Aktif</em>':''}</button>`).join('')}</div>`)}
 function qualSheet(){openSheet(`<h4>Kualitas audio</h4><div class="menu glass"><button class="mi" data-q="high">${svg('hq')}<span>Terbaik<small>Bitrate tertinggi yang tersedia (Opus/AAC hingga ±160 kbps)</small></span>${S.quality==='high'?'<em>Aktif</em>':''}</button><button class="mi" data-q="data">${svg('hq')}<span>Hemat data<small>Bitrate lebih rendah, cocok untuk kuota terbatas</small></span>${S.quality==='data'?'<em>Aktif</em>':''}</button></div>`)}
 /* ---------- edit profil ---------- */
 let profDraft={};
@@ -985,10 +1098,14 @@ async function saveProfile(){const name=$('#pfName').value.trim(),bio=$('#pfBio'
  if(name.length<2){toast('Nama minimal 2 huruf');$('#pfName').focus();return}
  b.disabled=true;b.textContent='Menyimpan…';
  const body={action:'profile',token:S.tok,name,bio};if(profDraft.photo!==(S.user.photo||''))body.photo=profDraft.photo;
- const r=await acct(body);b.disabled=false;b.textContent='Simpan';
- if(r&&r.ok){S.user={...S.user,...r.user};LS.set('user',S.user);closeSheet();render();toast('Profil diperbarui')}
- else if(r&&r.code==='TOKEN'){closeSheet();logout()}
- else toast(r&&r.message||'Gagal menyimpan profil')}
+ // Simpan di HP dulu supaya langsung terlihat, lalu kirim ke server (diulang otomatis kalau gagal).
+ S.user={...S.user,name,bio,photo:profDraft.photo};LS.set('user',S.user);LS.set('profPending',body);
+ const r=await profileSync();b.disabled=false;b.textContent='Simpan';closeSheet();render();
+ if(r==='ok')toast('Profil tersimpan');else if(r==='token'){logout()}else toast('Profil tersimpan di HP ini. Akan dikirim ke server otomatis.')}
+async function profileSync(){const body=LS.get('profPending',null);if(!body||!S.tok)return'none';body.token=S.tok;
+ const r=await acct(body);
+ if(r&&r.ok){LS.set('profPending',null);S.user={...S.user,...r.user};LS.set('user',S.user);return'ok'}
+ if(r&&r.code==='TOKEN')return'token';return'fail'}
 
 /* ---------- kenali lagu ---------- */
 let recRes=null;
@@ -1089,11 +1206,22 @@ async function shareRecapImage(k){
 }
 
 /* ---------- lirik layar penuh ---------- */
-const LFS=['clamp(22px,6vw,36px)','clamp(26px,7.4vw,46px)','clamp(32px,9vw,58px)'];
-function openLf(){const t=cur();if(!t){toast('Putar lagu dulu');return}$('#lf').classList.add('show');document.body.style.overflow='hidden';lfMeta();renderLf()}
+const LFS=['clamp(18px,5vw,30px)','clamp(22px,6vw,36px)','clamp(26px,7.4vw,46px)','clamp(32px,9vw,58px)','clamp(38px,11vw,70px)'];
+const LYS_DEF={size:2,al:'left',font:'tebal',bg:'cover',hl:'putih',dim:'on',ttl:false};
+S.lys={...LYS_DEF,...LS.get('lys',{})};if(LS.get('lys',null)==null&&S.lfSize)S.lys.size=2+S.lfSize;
+const LYS_OPT={al:[['left','Kiri'],['center','Tengah'],['right','Kanan']],font:[['tebal','Tebal'],['tipis','Ramping'],['bulat','Bulat'],['serif','Klasik'],['mono','Mesin tik']],bg:[['cover','Sampul lagu'],['hitam','Hitam'],['aksen','Warna aksen'],['senja','Senja'],['laut','Laut'],['hutan','Hutan']],hl:[['putih','Putih'],['aksen','Aksen'],['kuning','Kuning'],['cyan','Biru muda'],['pink','Merah muda']],dim:[['on','Redupkan baris lain'],['off','Semua terang']]};
+function lysApply(el){const l=S.lys;el.dataset.al=l.al;el.dataset.font=l.font;el.dataset.bg=l.bg;el.dataset.hl=l.hl;el.dataset.dim=l.dim;el.style.setProperty('--fs',LFS[l.size]||LFS[2]);if(el.id==='lf')el.classList.toggle('ttl',!!l.ttl)}
+function vLyrStyle(){const l=S.lys,row=(k,t)=>`<div class="grp">${t}</div><div class="chips wrap" style="padding-top:0">${LYS_OPT[k].map(([v,n])=>`<button class="chip ${l[k]===v?'on':''}" data-lys="${k}" data-v="${v}">${n}</button>`).join('')}</div>`;
+ return subHead('Tampilan lirik','look')+`<div class="lf lfprev" id="lysprev"><div class="lbg" style="background-image:url('${esc(cur()?img(cur()):'')}')"></div><div class="lfl"><p class="past" style="font-size:var(--fs)">Baris yang sudah lewat</p><p class="on" style="font-size:var(--fs)">Baris yang sedang dinyanyikan</p><p style="font-size:var(--fs)">Baris berikutnya</p></div></div>
+ <div class="grp">UKURAN TEKS</div><div class="rng" style="padding-top:0"><input type="range" min="0" max="4" step="1" value="${l.size}" data-lyssize aria-label="Ukuran teks lirik"></div>
+ ${row('al','RATA TEKS')}${row('font','GAYA HURUF')}${row('bg','LATAR')}${row('hl','WARNA BARIS AKTIF')}${row('dim','BARIS LAIN')}
+ <div class="menu glass" style="margin-top:16px"><button class="mi" data-lysttl><span class="ic">${svg('note')}</span><span>Tampilkan judul lagu<small>Judul kecil di atas lirik</small></span><i class="tg ${l.ttl?'on':''}"></i></button><button class="mi" data-lysreset><span class="ic">${svg('eq')}</span><span>Kembalikan ke awal</span></button></div>
+ <p class="note">Buka lirik layar penuh dari pemutar (tombol Lirik). Ketuk baris lirik untuk lompat ke bagian itu; geser ke bawah atau tekan kembali untuk keluar.</p>`}
+let lfHintT;
+function openLf(){const t=cur();if(!t){toast('Putar lagu dulu');return}const lf=$('#lf');lysApply(lf);lf.classList.add('show');const h=$('#lfhint');h.classList.remove('off');clearTimeout(lfHintT);lfHintT=setTimeout(()=>h.classList.add('off'),2600);document.body.style.overflow='hidden';lfMeta();renderLf()}
 function closeLf(){$('#lf').classList.remove('show');if(!$('#np').classList.contains('open'))document.body.style.overflow=''}
 function lfMeta(){const t=cur();if(!t)return;const src=img(t);$('#lfcov').src=src;$('#lfbg').style.backgroundImage=`url("${src.replace(/"/g,'%22')}")`;$('#lftit').textContent=t.title;$('#lfart').textContent=t.artist||''}
-function renderLf(){const b=$('#lfl');if(!b||!$('#lf').classList.contains('show'))return;const Lr=S.lyr;b.className='lfl';S.li=-1;b.style.setProperty('--fs',LFS[S.lfSize+1]||LFS[1]);
+function renderLf(){const b=$('#lfl');if(!b||!$('#lf').classList.contains('show'))return;const Lr=S.lyr;b.className='lfl';S.li=-1;lysApply($('#lf'));
  if(Lr==='loading')b.innerHTML='<p style="filter:none">Mencari lirik…</p>';
  else if(!Lr)b.innerHTML='<p style="filter:none;font-size:22px;color:rgba(255,255,255,.7)">Lirik belum tersedia untuk lagu ini.</p>';
  else if(Lr.inst)b.innerHTML='<p style="filter:none;color:#fff">♪ Instrumental</p>';
@@ -1102,32 +1230,64 @@ function renderLf(){const b=$('#lfl');if(!b||!$('#lf').classList.contains('show'
 }
 let lfScroll=0;
 /* ---------- putar bareng ---------- */
-let roomT=0,roomPushT=0;
-function roomBar(){const r=S.room;return `<div class="roombar glass"><span class="dot"></span><span>Putar bareng • <b>${esc(r.code)}</b> • ${r.role==='host'?'Kamu host':'Tamu'+(r.host?' dari '+esc(r.host):'')}</span><span class="sp"></span><button class="btn g" style="min-height:36px;padding:6px 14px" data-roomleave>Keluar</button></div>`}
+let roomT=0,roomPushT=0,roomBusy=false;
+const ROOM_EMO=['❤️','🔥','😂','😭','🎉','👏'];
+const myName=()=>S.user&&S.user.name?S.user.name:'Teman';
+function roomBar(){const r=S.room,n=(r.members||[]).length;return `<button class="roombar glass" data-roomsheet style="width:calc(100% - 32px);text-align:left"><span class="dot"></span><span>Putar bareng • <b>${esc(r.code)}</b> • ${r.role==='host'?'Kamu host':'Bersama '+esc(r.host||'teman')}${n?' • '+(n+1)+' orang':''}</span><span class="sp"></span><span class="btn g" style="min-height:34px;padding:6px 12px">Buka</span></button>`}
+function roomMembersH(){const r=S.room,list=[[r.role==='host'?myName():r.host||'Host','host'],...(r.members||[]).map(m=>[m,''])];return `<div class="rmem">${list.map(([n,h])=>`<div><span class="avs" style="--h:${hash(n)%360}">${esc((n||'?')[0].toUpperCase())}</span><small>${esc(n.split(' ')[0])}${h?' 👑':''}</small></div>`).join('')}</div>`}
+function roomMsgsH(){const m=(S.room.msgs||[]).filter(x=>x.k!=='emo').slice(-25);if(!m.length)return '<p class="sub" style="text-align:center;font-size:13px;margin:10px 0">Belum ada obrolan. Sapa temanmu 👋</p>';
+ return m.map(x=>x.k==='req'?`<div class="rmsg req"><b>${esc(x.n)}</b> mengusulkan lagu<div class="rsong"><img src="${esc(img(x.song))}" alt=""><span class="one"><b>${esc(x.song.title)}</b><small>${esc(x.song.artist)}</small></span>${S.room.role==='host'?`<button class="btn g" data-roomaddreq="${esc(x.song.id)}" style="min-height:34px;padding:4px 12px">+ Antrean</button>`:''}</div></div>`:`<div class="rmsg ${x.n===myName()?'me':''}"><b>${esc(x.n)}</b>${esc(x.t)}</div>`).join('')}
 function roomSheet(){
- if(S.room){const r=S.room;openSheet(`<h4>Putar bareng</h4><p class="sub">${r.role==='host'?'Bagikan kode ini ke teman. Mereka akan mendengar lagu yang sama denganmu, sinkron.':'Kamu sedang ikut mendengar bersama '+esc(r.host||'teman')+'.'}</p><div class="code">${esc(r.code)}</div><div class="bar" style="justify-content:center;margin:14px 0 4px">${r.role==='host'?`<button class="btn w" data-roomshare>${svg('share')} Bagikan kode</button>`:''}<button class="btn g" data-roomleave>Keluar ruang</button></div>`);return}
- openSheet(`<h4>Putar bareng</h4><p class="sub">Dengarkan lagu yang sama dengan teman secara bersamaan. Host yang memilih lagu, tamu ikut tersinkron.</p><button class="btn w full" data-roomnew>${svg('users')} Buat ruang baru</button><p class="sub" style="text-align:center;margin:16px 0 8px">atau gabung dengan kode</p><form id="roomf"><div class="fld"><div class="inp"><input id="roomcode" inputmode="numeric" maxlength="6" placeholder="Kode 6 angka" autocomplete="off"></div></div><div class="err" id="roomErr"></div><button class="btn g full">Gabung</button></form>`)
+ if(S.room){const r=S.room,st=r.role==='host'?cur():r.state,host=r.role==='host';
+  openSheet(`<div data-roomview><h4>Putar bareng ${host?'<span class="hpill">Host</span>':''}</h4>
+  <div class="rnow glass">${st&&st.id?`<img src="${esc(img(st))}" alt=""><span class="one"><small>${st.p===false&&!host?'Dijeda':'Sedang diputar'}</small><b>${esc(st.title)}</b><small>${esc(st.artist||'')}</small></span>`:`<span class="sub">${host?'Putar lagu apa saja, temanmu ikut mendengar.':'Menunggu host memutar lagu…'}</span>`}</div>
+  <div class="rcode"><div><small>Kode ruang</small><div class="code" style="font-size:30px;margin:0;text-align:left">${esc(r.code)}</div></div><button class="btn g" data-roomshare>${svg('share')} Undang</button></div>
+  ${roomMembersH()}
+  <div class="remo">${ROOM_EMO.map(e=>`<button data-roomemo="${e}" aria-label="Kirim ${e}">${e}</button>`).join('')}</div>
+  <div class="rchat" id="rchat">${roomMsgsH()}</div>
+  <form id="rmsgf" class="search glass" style="margin:10px 0 0"><input id="rmsg" maxlength="160" placeholder="Tulis pesan…" autocomplete="off" enterkeyhint="send" aria-label="Pesan"><button class="ib" aria-label="Kirim">${svg('go')}</button></form>
+  ${!host&&cur()&&isYt(cur())&&cur().id!==(st&&st.id)?`<button class="btn g full" data-roomreq style="margin-top:10px">${svg('note')} Usulkan “${esc(cur().title)}” ke host</button>`:''}
+  ${!host?'<p class="sub" style="font-size:12.5px;margin:10px 4px 0">Tip: cari lagu lalu buka ruang ini untuk mengusulkannya ke host.</p>':''}
+  <button class="btn g full" data-roomleave style="margin-top:12px">${host?'Tutup ruang':'Keluar ruang'}</button></div>`);
+  const c=$('#rchat');if(c)c.scrollTop=c.scrollHeight;return}
+ openSheet(`<h4>Putar bareng</h4><p class="sub">Dengarkan lagu yang sama dengan teman, di HP masing-masing, sinkron. Ngobrol, kirim reaksi, dan usulkan lagu ke host.</p><button class="btn w full" data-roomnew>${svg('users')} Buat ruang baru</button><p class="sub" style="text-align:center;margin:16px 0 8px">atau gabung dengan kode</p><form id="roomf"><div class="fld"><div class="inp"><input id="roomcode" inputmode="numeric" maxlength="6" placeholder="Kode 6 angka" autocomplete="off"></div></div><div class="err" id="roomErr"></div><button class="btn g full">Gabung</button></form>`)
 }
+const roomOpen=()=>!!$('#sheet [data-roomview]')&&$('#sheet').classList.contains('show');
+function roomRefreshSheet(){if(!roomOpen())return;const c=$('#rchat');if(c){const atBottom=c.scrollHeight-c.scrollTop-c.clientHeight<40;c.innerHTML=roomMsgsH();if(atBottom)c.scrollTop=c.scrollHeight}const m=$('#sheet .rmem');if(m)m.outerHTML=roomMembersH()}
 async function roomCreate(){if(!signedIn()){closeSheet();showAuth('login');toast('Masuk dulu untuk membuat ruang');return}
  const r=await acct({action:'room_create',token:S.tok});if(!r.ok){toast(r.message||'Gagal membuat ruang');return}
- S.room={code:r.code,hostKey:r.hostKey,role:'host'};roomLoop();roomPush(true);roomSheet();render()}
+ S.room={code:r.code,hostKey:r.hostKey,role:'host',members:[],msgs:[],since:0};roomLoop();roomPush(true);roomSheet();render()}
 async function roomJoin(code){const e=$('#roomErr');if(!/^\d{6}$/.test(code)){e.textContent='Kode harus 6 angka.';return}
- const r=await acct({action:'room_get',code});if(!r.ok){e.textContent=r.message||'Ruang tidak ditemukan.';return}
- S.room={code,role:'guest',host:r.host};closeSheet();toast('Bergabung ke ruang '+code);roomLoop();roomApply(r);render()}
+ e.textContent='Menghubungkan…';
+ const r=await acct({action:'room_get',code,name:myName(),since:0});if(!r.ok){e.textContent=r.message||'Ruang tidak ditemukan.';return}
+ S.room={code,role:'guest',host:r.host,members:[],msgs:[],since:0};roomIngest(r);closeSheet();toast('Bergabung dengan '+(r.host||'teman'));roomLoop();roomApply(r);render()}
 function roomLeave(){S.room=null;clearInterval(roomT);closeSheet();render();toast('Keluar dari putar bareng')}
-function roomLoop(){clearInterval(roomT);roomT=setInterval(()=>{if(!S.room)return;if(S.room.role==='host')roomPush();else acct({action:'room_get',code:S.room.code}).then(r=>{if(!S.room)return;if(!r.ok){toast(r.message||'Ruang berakhir');roomLeave();return}roomApply(r)})},S.room&&S.room.role==='host'?8000:4000)}
-function roomPush(force){const r=S.room;if(!r||r.role!=='host')return;const t=cur();const now=Date.now();if(!force&&now-roomPushT<1500)return;roomPushT=now;
- acct({action:'room_set',code:r.code,hostKey:r.hostKey,state:t&&isYt(t)?{...clean(t),t:E.time(),p:E.playing()}:{}})}
-function roomApply(r){const st=r.state;if(!st||!st.id)return;S.room.host=r.host;
- const want=st.t+(st.p?(r.now-st.at)/1000:0);
- if(!cur()||cur().id!==st.id){playList([{id:st.id,title:st.title,artist:st.artist,thumb:st.thumb,dur:st.dur}]);setTimeout(()=>{E.seek(want+2);if(!st.p)E.pause()},1500);return}
- if(Math.abs(E.time()-want)>3)E.seek(want);
+function roomIngest(r){const R=S.room;if(!R||!r)return;if(r.members)R.members=r.members;if(r.state)R.state=r.state;if(r.host)R.host=r.host;
+ if(Array.isArray(r.msgs)&&r.msgs.length){const fresh=r.msgs.filter(m=>m.at>R.since);R.msgs=[...R.msgs.filter(m=>m.at),...fresh].slice(-60);R.since=r.last||R.since;
+  fresh.forEach(m=>{if(m.k==='emo')floatEmo(m.t);else if(m.n!==myName()&&!roomOpen())toast(m.k==='req'?m.n+' mengusulkan '+m.song.title:m.n+': '+m.t)})}
+ roomRefreshSheet()}
+function floatEmo(e){const d=document.createElement('div');d.className='femo';d.textContent=e;d.style.left=(15+Math.random()*70)+'%';document.body.appendChild(d);setTimeout(()=>d.remove(),2600)}
+function roomTick(){const R=S.room;if(!R||roomBusy)return;roomBusy=true;
+ const done=r=>{roomBusy=false;if(!S.room)return;if(!r||!r.ok){if(r&&r.code==='ROOM'){toast('Ruang sudah ditutup host');roomLeave()}return}roomIngest(r);if(R.role==='guest')roomApply(r)};
+ if(R.role==='host'){const t=cur();acct({action:'room_set',code:R.code,hostKey:R.hostKey,since:R.since,state:t&&isYt(t)?{...clean(t),t:E.time(),p:E.playing()}:null}).then(done);roomPushT=Date.now()}
+ else acct({action:'room_get',code:R.code,name:myName(),since:R.since}).then(done)}
+function roomLoop(){clearInterval(roomT);roomT=setInterval(roomTick,3500)}
+function roomPush(force){const r=S.room;if(!r||r.role!=='host')return;const now=Date.now();if(!force&&now-roomPushT<1500)return;roomPushT=now;setTimeout(roomTick,force?50:0)}
+let roomSync=null;
+function roomApply(r){const st=r.state;if(!st||!st.id||!S.room)return;
+ const recv=Date.now(),base=st.t+(st.p?(r.now-st.at)/1000:0),want=()=>base+(st.p?(Date.now()-recv)/1000:0);
+ if(!cur()||cur().id!==st.id){roomSync={id:st.id,want,p:st.p};playList([{id:st.id,title:st.title,artist:st.artist,thumb:st.thumb,dur:st.dur}]);return}
+ if(roomSync&&roomSync.id===st.id)roomSync.want=want;
+ if(E.dur()>0&&Math.abs(E.time()-want())>2.5)E.seek(want());
  if(st.p&&!E.playing())E.play();else if(!st.p&&E.playing())E.pause();
 }
+// Setelah lagu tamu siap (durasi diketahui), lompat ke posisi host sekali.
+setInterval(()=>{const s=roomSync;if(!s||!S.room||S.room.role!=='guest'){roomSync=null;return}if(!cur()||cur().id!==s.id)return;if(E.dur()>0&&E.time()>=0){const w=s.want();if(w<E.dur()-1)E.seek(w);if(!s.p)E.pause();roomSync=null}},500);
+async function roomSend(body){const R=S.room;if(!R)return;const r=await acct({action:'room_msg',code:R.code,name:myName(),...body});if(!r.ok){toast(r.message||'Gagal mengirim');return}roomTick()}
 /* ---------- info, dukung, kecepatan ---------- */
 const WA_CH='https://whatsapp.com/channel/0029VbDzlnnDuMRoB9sGkR2l';
-const CHANGELOG=['Kenali lagu: dengarkan lagu di sekitarmu, Fayles tebak judulnya','Edit profil: foto, nama, dan bio','Halaman Akun lebih rapi: Aktivitas, Musik, Pengaturan','Tema awal terang + 9 pilihan warna aksen','Lirik layar penuh dengan kontrol pemutar','Putar bareng teman secara real-time','Recap tahunan','Beranda baru: sapaan, album & single terbaru, jelajahi suasana','Pengaturan, playlist, dan login tidak hilang lagi saat aplikasi ditutup','Kecepatan putar, dukung pengembang, info update'];
-function infoSheet(){const v=NB&&FaylesNative.version?FaylesNative.version():'web';openSheet(`<h4>Info & update</h4><p class="sub">Fayles ${esc(v)} • dibuat oleh Affandi Ahnaf Bahtiar</p><b style="margin:0 4px">Apa yang baru</b><ul class="chlog">${CHANGELOG.map(x=>`<li>${esc(x)}</li>`).join('')}</ul><div class="bar" style="flex-direction:column;align-items:stretch"><a class="btn w" href="${WA_CH}" style="text-decoration:none">${svg('wa')} Gabung saluran WhatsApp Fayles</a><button class="btn g" data-chkupd>Cek pembaruan aplikasi</button></div><p class="sub" style="font-size:12.5px;margin-top:12px">Info update, tips, dan pengumuman Fayles dibagikan lewat saluran WhatsApp.</p>`)}
+const CHANGELOG=['Putar otomatis lebih pintar: tidak mengulang lagu awal, lagu serupa yang lebih beragam','Lirik layar penuh polos + pengaturan tampilan lirik (ukuran, huruf, rata, latar, warna)','Suara & equalizer: 9 mode suara, 15 preset EQ, EQ 5 band, penguat bass, surround 3D, penguat volume, gema ruangan, lewati hening','Putar bareng baru: daftar teman, obrolan, reaksi emoji, usul lagu ke host','Streak harian 🔥, lencana & centang biru','Profil langsung tersimpan','Bisa dipasang di Android 5.0 sampai terbaru','Fayles untuk PC (Windows)','Kenali lagu: dengarkan lagu di sekitarmu, Fayles tebak judulnya','Edit profil: foto, nama, dan bio','Halaman Akun lebih rapi: Aktivitas, Musik, Pengaturan','Tema awal terang + 9 pilihan warna aksen','Lirik layar penuh dengan kontrol pemutar','Putar bareng teman secara real-time','Recap tahunan','Beranda baru: sapaan, album & single terbaru, jelajahi suasana','Pengaturan, playlist, dan login tidak hilang lagi saat aplikasi ditutup','Kecepatan putar, dukung pengembang, info update'];
+function infoSheet(){const v=NB&&FaylesNative.version?FaylesNative.version():'web';openSheet(`<h4>Info & update</h4><p class="sub">Fayles ${esc(v)} • dibuat oleh Affandi Ahnaf Bahtiar</p><b style="margin:0 4px">Apa yang baru</b><ul class="chlog">${CHANGELOG.map(x=>`<li>${esc(x)}</li>`).join('')}</ul><div class="bar" style="flex-direction:column;align-items:stretch"><a class="btn w" href="${WA_CH}" style="text-decoration:none">${svg('wa')} Gabung saluran WhatsApp Fayles</a><button class="btn g" data-chkupd>Cek pembaruan aplikasi</button><a class="btn g" href="https://github.com/affanndi/fayles/releases" style="text-decoration:none">💻 Unduh Fayles untuk PC (Windows)</a></div><p class="sub" style="font-size:12.5px;margin-top:12px">Info update, tips, dan pengumuman Fayles dibagikan lewat saluran WhatsApp.</p>`)}
 function supportSheet(){openSheet(`<h4>Dukung pengembang</h4><p class="sub">Fayles gratis dan tanpa iklan. Kalau kamu suka, traktir kopi untuk Affandi lewat QRIS di bawah. Bisa dibayar dengan m-banking atau e-wallet apa pun.</p><img class="qris" src="qris.jpg" alt="QRIS Affanstore untuk mendukung pengembang Fayles"><p class="sub" style="text-align:center;font-size:13px">Terima kasih banyak atas dukunganmu!</p>`)}
 function speedSheet(){openSheet(`<h4>Kecepatan putar</h4><div class="menu glass">${[0.75,1,1.25,1.5].map(v=>`<button class="mi" data-spd="${v}">${svg('clock')}<span>${String(v).replace('.',',')}×${v===1?' (normal)':''}</span>${S.speed===v?'<em>Aktif</em>':''}</button>`).join('')}</div>`)}
 
@@ -1140,6 +1300,9 @@ function toggleLike(t){
  toast(on?'Ditambahkan ke Disukai':'Dihapus dari Disukai');
 }
 function go(tab){S.coll=null;S.mePage=null;S.tab=tab;render();window.scrollTo(0,0)}
+document.addEventListener('input',e=>{const t=e.target;if('lyssize' in t.dataset){S.lys.size=+t.value;LS.set('lys',S.lys);const p=$('#lysprev');if(p)lysApply(p);return}if(!S.audio)return;
+ if(t.dataset.band!=null){const i=+t.dataset.band,v=+t.value;S.audio.bands[i]=v;S.audio.eq='Kustom';const b=$('#eqv'+i);if(b)b.textContent=(v>0?'+':'')+v;$$('[data-eqp]').forEach(c=>c.classList.toggle('on',c.dataset.eqp==='Kustom'));clearTimeout(t._t);t._t=setTimeout(()=>audioPush(),120)}
+ else if(t.dataset.fx){S.audio[t.dataset.fx]=+t.value;const l=$('#fx'+t.dataset.fx);if(l)l.textContent=Math.round(t.value/10)+'%';clearTimeout(t._t);t._t=setTimeout(()=>audioPush(),120)}});
 document.addEventListener('click',e=>{
  const g=e.target.closest('button,a[data-x],[data-l],[data-t],[data-qi],[data-recap],[data-c],[data-pl]');if(!g)return;const d=g.dataset;
  if(d.eye){const i=$('#'+d.eye);if(i)i.type=i.type==='password'?'text':'password';return}
@@ -1180,6 +1343,21 @@ document.addEventListener('click',e=>{
  if('chpw' in d){chpwSheet();return}
  if('mepage' in d){S.mePage=d.mepage||null;render();window.scrollTo(0,0);return}
  if('editprof' in d){profSheet();return}
+ if(d.smode){setSoundMode(d.smode);render();toast('Mode suara: '+SOUND_MODES.find(x=>x[0]===d.smode)[1]);return}
+ if(d.eqp){const e=EQ_SET.find(x=>x[0]===d.eqp);S.audio.eq=d.eqp;if(e&&e[1])S.audio.bands=e[1].slice();audioPush();render();return}
+ if(d.rev){S.audio.reverb=+d.rev;audioPush();render();return}
+ if('skipsil' in d){S.audio.skipSilence=!S.audio.skipSilence;audioPush();render();return}
+ if('resetaudio' in d){setSoundMode('normal');S.audio.skipSilence=false;audioPush();render();toast('Suara dikembalikan ke Normal');return}
+ if(d.lys){S.lys[d.lys]=d.v;LS.set('lys',S.lys);render();return}
+ if('lysttl' in d){S.lys.ttl=!S.lys.ttl;LS.set('lys',S.lys);render();return}
+ if('lysreset' in d){S.lys={...LYS_DEF};LS.set('lys',S.lys);render();toast('Tampilan lirik dikembalikan');return}
+ if('anndone' in d){LS.set('annSeen',S.announce.at);render();return}
+ if('admreload' in d){ADM=null;render();return}
+ if(d.admuser){admUserSheet(d.admuser);return}
+ if(d.admbadge){const u=ADM.users.find(x=>x.email===d.email);if(!u)return;const on=!u.badges.includes(d.admbadge);const nb=on?[...u.badges,d.admbadge]:u.badges.filter(x=>x!==d.admbadge);u.badges=nb;g.querySelector('.tg').classList.toggle('on',on);
+  acct({action:'admin_badge',token:S.tok,email:u.email,badges:nb}).then(r=>{if(r&&r.ok){u.badges=r.badges;toast(on?BADGE[d.admbadge][0]+' diberikan ke '+u.name:'Lencana dicabut');if(u.email===S.user.email){S.user.badges=r.badges;LS.set('user',S.user)}render()}else toast(r&&r.message||'Gagal')});return}
+ if('annclear' in d){acct({action:'admin_announce',token:S.tok,text:''}).then(r=>{if(r&&r.ok){ADM.announce=null;S.announce=null;render();toast('Pengumuman dihapus')}});return}
+ if('autoplay' in d){S.autoplay=!S.autoplay;LS.set('autoplay',S.autoplay);if(NB&&FaylesNative.setAutoplay)FaylesNative.setAutoplay(S.autoplay);render();toast(S.autoplay?'Putar otomatis aktif':'Putar otomatis mati');return}
  if('avpick' in d){$('#avf').click();return}
  if('avdel' in d){profDraft.photo='';updAvPrev();return}
  if('profsave' in d){saveProfile();return}
@@ -1194,6 +1372,9 @@ document.addEventListener('click',e=>{
  if('closesheet' in d){closeSheet();return}
  if(d.acc){S.accent=d.acc;LS.set('accent',d.acc);applyAccent();render();toast('Warna aksen: '+(ACCENTS.find(x=>x[0]===d.acc)||[0,''])[1]);return}
  if('roomsheet' in d){roomSheet();return}
+ if(d.roomemo){floatEmo(d.roomemo);roomSend({emo:d.roomemo});return}
+ if('roomreq' in d){const t=cur();if(t){roomSend({song:clean(t)});toast('Usulan dikirim ke host')}return}
+ if(d.roomaddreq){const m=(S.room.msgs||[]).find(x=>x.k==='req'&&x.song.id===d.roomaddreq);if(m){const t=resolveT(m.song);if(S.nativeQ&&NB){S.queue.push(t);FaylesNative.addQueue(JSON.stringify([clean(t)]))}else S.queue.push(t);toast('Ditambahkan ke antrean: '+t.title);roomSend({text:'✅ '+t.title+' masuk antrean'})}return}
  if('roomnew' in d){roomCreate();return}
  if('roomleave' in d){roomLeave();return}
  if('roomshare' in d){const txt=`Ayo dengar bareng di Fayles! Buka Akun → Putar bareng → masukkan kode ruang: ${S.room.code}`;if(NB)FaylesNative.share(txt);else navigator.clipboard?.writeText(txt).then(()=>toast('Disalin')).catch(()=>{});return}
@@ -1221,8 +1402,12 @@ document.addEventListener('submit',e=>{
  else if(id==='plf'){const n=($('#plname').value||'').trim();if(!n)return;const p={id:'p'+Date.now(),name:n,tracks:[]};if(e.target.dataset.add&&cur()&&!cur().local)p.tracks.push(clean(cur()));S.pls=[p,...S.pls];LS.set('pls',S.pls);closeSheet();toast('Playlist "'+n+'" dibuat');if(S.tab==='lib')render()}
  else if(id==='spf')spotifyImport(($('#splink').value||'').trim());
  else if(id==='roomf')roomJoin(($('#roomcode').value||'').trim());
+ else if(id==='annf'){const t=$('#anntext').value.trim(),l=$('#annlink').value.trim();if(!t){toast('Tulis pengumuman dulu');return}acct({action:'admin_announce',token:S.tok,text:t,link:l}).then(r=>{if(r&&r.ok){ADM.announce=r.announce;S.announce=r.announce;toast('Pengumuman tampil di Beranda semua pengguna');render()}else toast(r&&r.message||'Gagal')})}
+ else if(id==='admsf'){}
+ else if(id==='admmail'){const f=$('#admmail'),sj=$('#amsubj').value.trim(),bd=$('#ambody').value.trim();if(!sj||!bd){toast('Isi judul dan pesan');return}acct({action:'admin_mail',token:S.tok,email:f.dataset.email,subject:sj,body:bd}).then(r=>{if(r&&r.ok){closeSheet();toast('Email terkirim')}else toast(r&&r.message||'Gagal mengirim')})}
+ else if(id==='rmsgf'){const i=$('#rmsg'),v=(i.value||'').trim();if(v){i.value='';S.room.msgs.push({n:myName(),t:v,k:'chat',at:0});roomRefreshSheet();roomSend({text:v})}}
 });
-document.addEventListener('input',e=>{if(e.target.id==='q'){S.q=e.target.value;if(S.live)suggest();else if(!S.q.trim()){S.res=null;updRes()}}});
+document.addEventListener('input',e=>{if(e.target.id==='admq'){admQ=e.target.value;clearTimeout(window._aq);window._aq=setTimeout(()=>{render();const i=$('#admq');if(i){i.focus();i.setSelectionRange(i.value.length,i.value.length)}},250);return}if(e.target.id==='q'){S.q=e.target.value;if(S.live)suggest();else if(!S.q.trim()){S.res=null;updRes()}}});
 $('#pbody').addEventListener('wheel',()=>S.uscroll=Date.now(),{passive:true});
 $('#pbody').addEventListener('touchmove',()=>S.uscroll=Date.now(),{passive:true});
 addEventListener('scroll',()=>$('#top').classList.toggle('solid',scrollY>8),{passive:true});
@@ -1244,7 +1429,7 @@ $('#file').addEventListener('change',e=>{
 });
 $('#lrcf').addEventListener('change',async e=>{const f=e.target.files[0];if(!f||!cur())return;const tx=await f.text(),s=parseLRC(tx);if(s.length){cur().lyrics=s;S.lyr={sync:s}}else S.lyr={plain:tx.split(/\r?\n/)};rPane();e.target.value=''});
 window.faylesCmd=c=>{if(c==='toggle')toggle();else if(c==='next')next();else if(c==='prev')prev();else if(c==='pause')E.pause()};
-window.faylesBack=()=>{if($('#lf').classList.contains('show')){closeLf();return true}if($('#auth').classList.contains('show')){if(authMode==='forgot'||authMode==='reset'){showAuth('login');return true}return false}if($('#rc').classList.contains('show')){closeRecap();return true}if($('#sheet').classList.contains('show')){closeSheet();return true}if($('#np').classList.contains('open')){closeNp();return true}if($('#rec').classList.contains('show')){closeRec();return true}if(S.coll){S.coll=null;render();return true}if(S.tab==='me'&&S.mePage){S.mePage=null;render();window.scrollTo(0,0);return true}if(S.tab!=='home'){go('home');return true}return false};
+window.faylesBack=()=>{if($('#lf').classList.contains('show')){closeLf();return true}if($('#auth').classList.contains('show')){if(authMode==='forgot'||authMode==='reset'){showAuth('login');return true}return false}if($('#rc').classList.contains('show')){closeRecap();return true}if($('#sheet').classList.contains('show')){closeSheet();return true}if($('#np').classList.contains('open')){closeNp();return true}if($('#rec').classList.contains('show')){closeRec();return true}if(S.coll){S.coll=null;render();return true}if(S.tab==='me'&&S.mePage){S.mePage=({audio:'play',lyr:'look'})[S.mePage]||null;render();window.scrollTo(0,0);return true}if(S.tab!=='home'){go('home');return true}return false};
 window.faylesResume=()=>{drain();if(NB&&!S.nativeQ)restoreNative();else if(NB)try{faylesPlayer(JSON.parse(FaylesNative.getState()))}catch{}};
 addEventListener('resize',movePill);
 addEventListener('visibilitychange',()=>{if(document.hidden){if(mode()==='native')drain();saveStats()}});
@@ -1255,6 +1440,7 @@ $$('.tabs [data-tab]').forEach(b=>{const n=TN[b.dataset.tab];b.innerHTML=svg(n[0
 $('#hlogo').innerHTML=svg('logo');
 $('#themeBtn').onclick=()=>{S.theme=isDark()?'light':'dark';LS.set('theme',S.theme);applyTheme();if(S.tab==='me')render()};
 $('#lfclose').innerHTML=svg('down');$('#lfprev').innerHTML=svg('prev');$('#lfnext').innerHTML=svg('next');
+{let y0=null,sc0=0;const lf=$('#lf');lf.addEventListener('touchstart',e=>{y0=e.touches[0].clientY;sc0=$('#lfl').scrollTop},{passive:true});lf.addEventListener('touchend',e=>{if(y0==null)return;const dy=e.changedTouches[0].clientY-y0;if(dy>110&&sc0<=4&&$('#lfl').scrollTop<=4)closeLf();y0=null},{passive:true});}
 $('#lfclose').onclick=closeLf;$('#lfprev').onclick=prev;$('#lfnext').onclick=next;$('#lfpp').onclick=toggle;
 $('#lfm').onclick=()=>{S.lfSize=Math.max(-1,S.lfSize-1);LS.set('lfSize',S.lfSize);renderLf()};$('#lfp').onclick=()=>{S.lfSize=Math.min(1,S.lfSize+1);LS.set('lfSize',S.lfSize);renderLf()};
 $('#lfbar').onclick=e=>{const r=e.currentTarget.getBoundingClientRect();E.seek((e.clientX-r.left)/r.width*E.dur())};
@@ -1265,10 +1451,11 @@ $('#shuf').innerHTML=svg('shuffle');$('#prev').innerHTML=svg('prev');$('#nxt').i
 $('#acts').innerHTML=`<button data-pane="lyr">${svg('lyrics')}Lirik</button><button data-pane="q">${svg('queue')}Antrean</button><button data-addpl>${svg('plus')}Simpan</button><button data-sleep>${svg('moon')}Timer</button><button data-share>${svg('share')}Bagikan</button>`;
 applyTheme();updPlay();render();rPane();requestAnimationFrame(tick);
 document.fonts?.ready.then(movePill);
-(async()=>{try{const c=new AbortController();setTimeout(()=>c.abort(),1500);const j=await (await fetch('api/ping',{signal:c.signal})).json();S.live=j&&j.app==='fayles'}catch{}
+(async()=>{try{const c=new AbortController();setTimeout(()=>c.abort(),1500);const j=await (await fetch('api/ping',{signal:c.signal})).json();S.live=j&&j.app==='fayles';S.desk=!!(j&&j.desktop);if(S.desk){document.documentElement.classList.add('desk');setInterval(()=>fetch('api/ping').catch(()=>{}),10000)}}catch{}
  if(S.live)render();
- if(NB){restoreNative();if(FaylesNative.setQuality)FaylesNative.setQuality(S.quality);if(FaylesNative.setEq)FaylesNative.setEq(S.eq);if(FaylesNative.setSpeed&&S.speed!==1)FaylesNative.setSpeed(S.speed);
-  {const v=FaylesNative.version?FaylesNative.version():'';if(v&&LS.get('seenVer','')!==v){LS.put('seenVer',v);if(signedIn())setTimeout(infoSheet,1200)}}await gate();checkSession();if(signedIn())cloudLoad()}})();
+ if(NB){restoreNative();if(FaylesNative.setQuality)FaylesNative.setQuality(S.quality);audioPush(false);if(FaylesNative.setAutoplay)FaylesNative.setAutoplay(S.autoplay);if(FaylesNative.setRecent)try{FaylesNative.setRecent(JSON.stringify(S.hist.slice(0,80).map(x=>({id:x.id,title:x.title,artist:x.artist}))))}catch{}if(FaylesNative.setSpeed&&S.speed!==1)FaylesNative.setSpeed(S.speed);
+  {const v=FaylesNative.version?FaylesNative.version():'';if(v&&LS.get('seenVer','')!==v){LS.put('seenVer',v);if(signedIn())setTimeout(infoSheet,1200)}}await gate();checkSession();if(signedIn())cloudLoad()}
+ if(S.desk){await gate();checkSession();if(signedIn())cloudLoad()}})();
 }
 </script>
 </body>

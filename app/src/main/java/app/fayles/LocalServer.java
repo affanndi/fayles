@@ -31,6 +31,8 @@ final class LocalServer {
     private final Context ctx;
     private final ServerSocket ss;
     private final ExecutorService pool = Executors.newCachedThreadPool();
+    static volatile boolean desktop;
+    static volatile long lastHit = System.currentTimeMillis();
     final int port;
     final String token;
     private byte[] index;
@@ -122,7 +124,19 @@ final class LocalServer {
             if (!rest.startsWith("api/")) { json(out, 404, "{\"error\":\"tidak ditemukan\"}"); return; }
             String ep = rest.substring(4);
             Map<String, String> q = query(qs);
+            lastHit = System.currentTimeMillis();
             try {
+                if (ep.equals("ping") && desktop) { json(out, 200, "{\"app\":\"fayles\",\"desktop\":true}"); return; }
+                if (ep.equals("acct") && desktop && parts[0].equals("POST")) {
+                    int len = 0;
+                    try { len = Integer.parseInt(Yt.dflt(h, "content-length", "0")); } catch (Exception ignored) { }
+                    if (len <= 0 || len > 300000) { json(out, 400, "{\"ok\":false,\"message\":\"permintaan tidak valid\"}"); return; }
+                    byte[] body = new byte[len];
+                    int got = 0;
+                    while (got < len) { int n = in.read(body, got, len - got); if (n < 0) break; got += n; }
+                    json(out, 200, Yt.account(new String(body, 0, got, StandardCharsets.UTF_8)));
+                    return;
+                }
                 if (ep.equals("stream")) { stream(out, q.get("id"), h.get("range")); return; }
                 if (ep.equals("img")) { img(out, q.get("u")); return; }
                 Object r = Yt.route(ep, q);
@@ -175,13 +189,14 @@ final class LocalServer {
 
     private static void stream(OutputStream out, String id, String range) throws Exception {
         if (id == null || !id.matches("[\\w-]{11}")) { json(out, 400, "{\"error\":\"id tidak valid\"}"); return; }
-        Yt.Stream st = Yt.resolve(id);
+        Yt.Stream st = resolveAny(id);
         HttpURLConnection c = open(st, range);
         int code = c.getResponseCode();
         if (code == 403) {
             c.disconnect();
             Yt.cache.remove(id);
-            st = Yt.resolve(id);
+            Np.forget(id);
+            st = resolveAny(id);
             c = open(st, range);
             code = c.getResponseCode();
         }
@@ -203,6 +218,20 @@ final class LocalServer {
         }
         out.flush();
         c.disconnect();
+    }
+
+    /** Utamakan NewPipe (paling andal), lalu cara lama sebagai cadangan. */
+    private static Yt.Stream resolveAny(String id) throws Exception {
+        try {
+            String u = Np.audioUrl(id);
+            Yt.Stream st = new Yt.Stream();
+            st.url = u;
+            st.mime = u.contains("mime=audio%2Fwebm") || u.contains("mime=audio/webm") ? "audio/webm" : "audio/mp4";
+            st.ua = Np.UA;
+            return st;
+        } catch (Exception e) {
+            return Yt.resolve(id);
+        }
     }
 
     private static void img(OutputStream out, String u) throws Exception {

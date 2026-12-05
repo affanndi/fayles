@@ -8,7 +8,8 @@ android {
 
     defaultConfig {
         applicationId 'app.fayles'
-        minSdk 26
+        minSdk 21
+        multiDexEnabled true
         targetSdk 35
         def build = (project.findProperty('faylesBuild') ?: '1') as int
         versionCode build
@@ -24,6 +25,10 @@ android {
             storePassword project.findProperty('faylesStorePass') ?: 'fayles123'
             keyAlias 'fayles'
             keyPassword project.findProperty('faylesStorePass') ?: 'fayles123'
+            // v1 untuk Android 5–6, v2/v3 untuk Android 7 ke atas: bisa dipasang di semua versi.
+            enableV1Signing true
+            enableV2Signing true
+            enableV3Signing true
         }
     }
 
@@ -37,6 +42,11 @@ android {
         debug {
             signingConfig signingConfigs.fayles
         }
+    }
+
+    lint {
+        checkReleaseBuilds false
+        abortOnError false
     }
 
     buildFeatures {

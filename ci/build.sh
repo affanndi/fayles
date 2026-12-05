@@ -38,3 +38,10 @@ fi
 echo "== Build"
 gradle assembleRelease --no-daemon --stacktrace "${ARGS[@]}"
 ls -la app/build/outputs/apk/release/
+
+echo "== Verifikasi tanda tangan (info publik sertifikat)"
+APKSIGNER="$(ls "$ANDROID_HOME"/build-tools/*/apksigner 2>/dev/null | sort -V | tail -1 || true)"
+APK="$(ls app/build/outputs/apk/release/*.apk | head -1)"
+if [ -n "$APKSIGNER" ]; then
+  "$APKSIGNER" verify --verbose --print-certs --min-sdk-version 21 "$APK" | grep -E "Verified using|Signer #1 certificate (DN|SHA-256)" || true
+fi

@@ -289,7 +289,7 @@ final class Yt {
     }
 
     static JSONArray search(String q, String f) throws Exception {
-        String params = f == null || f.isEmpty() || f.equals("songs") ? SEARCH_PARAMS : FILTERS.getOrDefault(f, SEARCH_PARAMS);
+        String params = f == null || f.isEmpty() || f.equals("songs") ? SEARCH_PARAMS : Yt.dflt(FILTERS, f, SEARCH_PARAMS);
         JSONObject j = yt("search", new JSONObject().put("query", q).put("params", params));
         JSONArray out = new JSONArray();
         for (Object o : all(j, "musicResponsiveListItemRenderer")) {
@@ -314,28 +314,28 @@ final class Yt {
     static Object route(String ep, Map<String, String> q) throws Exception {
         switch (ep) {
             case "ping": return new JSONObject().put("app", "fayles").put("ok", true);
-            case "home": return home(q.getOrDefault("params", ""));
-            case "search": return search(q.getOrDefault("q", ""), q.get("f"));
+            case "home": return home(Yt.dflt(q, "params", ""));
+            case "search": return search(Yt.dflt(q, "q", ""), q.get("f"));
             case "suggest": {
                 JSONArray out = new JSONArray();
-                for (Object o : all(yt("music/get_search_suggestions", new JSONObject().put("input", q.getOrDefault("q", ""))), "searchSuggestionRenderer")) {
+                for (Object o : all(yt("music/get_search_suggestions", new JSONObject().put("input", Yt.dflt(q, "q", ""))), "searchSuggestionRenderer")) {
                     if (o instanceof JSONObject && out.length() < 8) out.put(txt(((JSONObject) o).opt("suggestion")));
                 }
                 return out;
             }
-            case "browse": return browse(q.getOrDefault("id", ""));
-            case "next": return next(q.getOrDefault("id", ""));
+            case "browse": return browse(Yt.dflt(q, "id", ""));
+            case "next": return next(Yt.dflt(q, "id", ""));
             case "account": return account();
             case "history": return loggedIn() ? songs(yt("browse", new JSONObject().put("browseId", "FEmusic_history"))) : new JSONArray();
             case "liked": return loggedIn() ? songs(yt("browse", new JSONObject().put("browseId", "VLLM"))) : new JSONArray();
             case "playlists": return loggedIn() ? cards(yt("browse", new JSONObject().put("browseId", "FEmusic_liked_playlists"))) : new JSONArray();
-            case "like": return like(q.getOrDefault("id", ""), !"0".equals(q.get("on")));
+            case "like": return like(Yt.dflt(q, "id", ""), !"0".equals(q.get("on")));
             case "newreleases": {
                 JSONObject j = yt("browse", new JSONObject().put("browseId", "FEmusic_new_releases_albums"));
                 return cards(j);
             }
-            case "spotify": return spotify(q.getOrDefault("url", ""));
-            case "lyrics": return lyrics(q.getOrDefault("title", ""), q.getOrDefault("artist", ""), q.getOrDefault("dur", "0"));
+            case "spotify": return spotify(Yt.dflt(q, "url", ""));
+            case "lyrics": return lyrics(Yt.dflt(q, "title", ""), Yt.dflt(q, "artist", ""), Yt.dflt(q, "dur", "0"));
             default: return null;
         }
     }
@@ -452,6 +452,9 @@ final class Yt {
         }
         return out;
     }
+
+    /** Pengganti Map.getOrDefault yang aman untuk Android 5–6. */
+    static <K, V> V dflt(java.util.Map<K, V> m, K k, V d) { V v = m.get(k); return v != null ? v : d; }
 
     static String enc(String s) {
         try { return URLEncoder.encode(s, "UTF-8"); } catch (Exception e) { return ""; }

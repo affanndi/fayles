@@ -8,3 +8,5 @@ app/release.jks
 build.log
 report.md
 rahasia/
+desktop/build/
+desktop/.gradle/

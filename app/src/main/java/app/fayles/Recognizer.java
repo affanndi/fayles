@@ -150,7 +150,9 @@ final class Recognizer {
                             else if (hz >= 1450 && hz < 3500) band = 2;
                             else if (hz >= 3500 && hz <= 5500) band = 3;
                             else continue;
-                            bands.computeIfAbsent(band, k -> new ArrayList<>()).add(new Peak(pass, (int) mag, (int) corrected));
+                            List<Peak> lst = bands.get(band);
+                            if (lst == null) { lst = new ArrayList<>(); bands.put(band, lst); }
+                            lst.add(new Peak(pass, (int) mag, (int) corrected));
                         }
                     }
                 }

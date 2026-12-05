@@ -12,7 +12,8 @@ const OWNER_EMAIL = 'azzamfandy6@gmail.com';
 const APP = 'Fayles';
 /** Alamat pengirim email ke pengguna. Aktif otomatis kalau sudah ditambahkan sebagai "Kirim email sebagai" di Gmail pemilik. */
 const SENDER_EMAIL = 'faylesmusic@gmail.com';
-const USERS_HEADER = ['Tanggal daftar', 'Nama', 'Email', 'Login terakhir', 'Jumlah login', 'Perangkat', 'Foto profil', 'Bio'];
+const USERS_HEADER = ['Tanggal daftar', 'Nama', 'Email', 'Login terakhir', 'Jumlah login', 'Perangkat', 'Foto profil', 'Bio', 'Lencana', 'Streak', 'Hari terakhir', 'Streak terbaik'];
+const BADGES = ['verified', 'dev', 'vip', 'artist', 'early', 'mod'];
 const AUTH_HEADER = ['Email', 'Salt', 'Hash', 'Token', 'Kode reset', 'Kode berlaku sampai', 'Data aplikasi', 'Percobaan gagal'];
 
 function doGet() { return json_({ ok: true, app: 'fayles-akun' }); }
@@ -72,7 +73,9 @@ function handle_(b) {
     case 'load': return load_(b);
     case 'logout': return logout_(b);
     case 'profile': return profile_(b);
+    case 'admin_users': case 'admin_badge': case 'admin_announce': case 'admin_mail': return admin_(b);
     case 'room_create': return roomCreate_(b);
+    case 'room_msg': return roomMsg_(b);
     case 'room_set': return roomSet_(b);
     case 'room_get': return roomGet_(b);
     default: return { ok: false, message: 'Aksi tidak dikenal' };
@@ -94,10 +97,31 @@ function sheet_(name, header) {
 }
 const users_ = () => {
   const sh = sheet_('Pengguna', USERS_HEADER);
-  if (sh.getRange(1, 7).getValue() === '') sh.getRange(1, 7, 1, 2).setValues([['Foto profil', 'Bio']]).setFontWeight('bold');
+  if (sh.getRange(1, 9).getValue() === '') sh.getRange(1, 7, 1, 6).setValues([USERS_HEADER.slice(6)]).setFontWeight('bold');
   return sh;
 };
-const userInfo_ = (u, email) => ({ name: u ? u.v[1] : '', email: email, photo: u ? String(u.v[6] || '') : '', bio: u ? String(u.v[7] || '') : '' });
+const isOwner_ = email => norm_(email) === norm_(OWNER_EMAIL);
+const badgesOf_ = (u, email) => {
+  const b = String(u && u.v[8] || '').split(',').map(x => x.trim()).filter(x => BADGES.indexOf(x) >= 0);
+  if (isOwner_(email)) ['verified', 'dev'].forEach(x => { if (b.indexOf(x) < 0) b.push(x); });
+  return b;
+};
+const userInfo_ = (u, email) => ({ name: u ? u.v[1] : '', email: email, photo: u ? String(u.v[6] || '') : '', bio: u ? String(u.v[7] || '') : '',
+  badges: badgesOf_(u, email), streak: u ? Number(u.v[9] || 0) : 0, best: u ? Number(u.v[11] || 0) : 0, admin: isOwner_(email) });
+const day_ = d => Utilities.formatDate(d || new Date(), 'Asia/Jakarta', 'yyyyMMdd'); // angka, supaya Sheets tidak mengubahnya jadi tanggal
+
+// Streak: hari berturut-turut membuka Fayles (zona WIB).
+function touchStreak_(u) {
+  if (!u) return u;
+  const today = day_(), last = String(u.v[10] || '');
+  if (last === today) return u;
+  const y = day_(new Date(Date.now() - 86400000));
+  const streak = last === y ? Number(u.v[9] || 0) + 1 : 1, best = Math.max(streak, Number(u.v[11] || 0));
+  users_().getRange(u.row, 10, 1, 3).setValues([[streak, today, best]]);
+  u.v[9] = streak; u.v[10] = today; u.v[11] = best;
+  return u;
+}
+const announce_ = () => { try { return JSON.parse(PropertiesService.getScriptProperties().getProperty('ANNOUNCE') || 'null'); } catch (e) { return null; } };
 const auth_ = () => sheet_('Auth', AUTH_HEADER);
 const norm_ = e => String(e || '').trim().toLowerCase();
 
@@ -139,7 +163,7 @@ function register_(b) {
   if (!rateOk_('register', 40)) return { ok: false, code: 'RATE', message: 'Pendaftaran sedang ramai. Coba lagi sebentar lagi.' };
   const salt = Utilities.getUuid(), token = token_(), now = new Date();
   auth_().appendRow([email, salt, hash_(salt, b.password), token, '', '', '', 0]);
-  users_().appendRow([now, name, email, now, 1, String(b.device || '').slice(0, 80)]);
+  users_().appendRow([now, name, email, now, 1, String(b.device || '').slice(0, 80), '', '', '', 1, day_(now), 1]);
   try { notifyOwner_(name, email, now); } catch (e) { console.error(e); }
   try {
     sendMail_({
@@ -147,7 +171,7 @@ function register_(b) {
       htmlBody: mail_('Halo ' + esc_(name) + '!', 'Akun Fayles-mu sudah aktif. Selamat mendengarkan musik tanpa iklan.')
     });
   } catch (e) { console.error(e); }
-  return { ok: true, token: token, user: { name: name, email: email } };
+  return { ok: true, token: token, user: { name: name, email: email, photo: '', bio: '', badges: isOwner_(email) ? ['verified', 'dev'] : [], streak: 1, best: 1, admin: isOwner_(email) } };
 }
 
 function login_(b) {
@@ -165,7 +189,8 @@ function login_(b) {
   auth_().getRange(a.row, 8).setValue(0);
   const u = findUser_(email);
   if (u) users_().getRange(u.row, 4, 1, 2).setValues([[new Date(), Number(u.v[4] || 0) + 1]]);
-  return { ok: true, token: token, user: userInfo_(u, email) };
+  touchStreak_(u);
+  return { ok: true, token: token, user: userInfo_(u, email), announce: announce_() };
 }
 
 function forgot_(b) {
@@ -197,7 +222,48 @@ function reset_(b) {
 
 function me_(b) {
   const s = byToken_(b.token);
-  return s ? { ok: true, user: userInfo_(s.u, s.email) } : { ok: false, code: 'TOKEN', message: 'Sesi berakhir, silakan masuk lagi.' };
+  if (!s) return { ok: false, code: 'TOKEN', message: 'Sesi berakhir, silakan masuk lagi.' };
+  touchStreak_(s.u);
+  return { ok: true, user: userInfo_(s.u, s.email), announce: announce_() };
+}
+
+// ---------- dashboard pemilik ----------
+function admin_(b) {
+  const s = byToken_(b.token);
+  if (!s || !isOwner_(s.email)) return { ok: false, code: 'FORBIDDEN', message: 'Khusus pemilik Fayles.' };
+  const sh = users_();
+  if (b.action === 'admin_users') {
+    const v = sh.getDataRange().getValues().slice(1), today = day_(), week = Date.now() - 7 * 86400000;
+    const users = v.filter(r => r[2]).map(r => ({ name: r[1], email: r[2], joined: r[0] ? new Date(r[0]).getTime() : 0, last: r[3] ? new Date(r[3]).getTime() : 0,
+      logins: Number(r[4] || 0), device: String(r[5] || ''), hasPhoto: !!r[6], bio: String(r[7] || ''), badges: badgesOf_({ v: r }, r[2]),
+      streak: String(r[10] || '') >= day_(new Date(Date.now() - 86400000)) ? Number(r[9] || 0) : 0, best: Number(r[11] || 0) }));
+    return { ok: true, users: users, stats: { total: users.length, today: v.filter(r => String(r[10] || '') === today).length,
+      newWeek: users.filter(u => u.joined > week).length, withPhoto: users.filter(u => u.hasPhoto).length }, announce: announce_() };
+  }
+  if (b.action === 'admin_badge') {
+    const u = findUser_(norm_(b.email));
+    if (!u) return { ok: false, message: 'Pengguna tidak ditemukan.' };
+    const list = (Array.isArray(b.badges) ? b.badges : []).filter(x => BADGES.indexOf(x) >= 0);
+    sh.getRange(u.row, 9).setValue(list.join(','));
+    return { ok: true, badges: badgesOf_({ v: Object.assign([], u.v, { 8: list.join(',') }) }, u.v[2]) };
+  }
+  if (b.action === 'admin_announce') {
+    const t = String(b.text || '').trim().slice(0, 300);
+    const props = PropertiesService.getScriptProperties();
+    if (!t) { props.deleteProperty('ANNOUNCE'); return { ok: true, announce: null }; }
+    const a = { text: t, at: Date.now(), link: /^https:\/\//.test(String(b.link || '')) ? String(b.link).slice(0, 300) : '' };
+    props.setProperty('ANNOUNCE', JSON.stringify(a));
+    return { ok: true, announce: a };
+  }
+  if (b.action === 'admin_mail') {
+    // Kirim email ke satu pengguna (mis. ucapan terima kasih / info akun).
+    const to = norm_(b.email), subj = String(b.subject || '').trim().slice(0, 120), body = String(b.body || '').trim().slice(0, 3000);
+    if (!findUser_(to) || !subj || !body) return { ok: false, message: 'Isi penerima, judul, dan pesan.' };
+    if (!rateOk_('adminmail', 50)) return { ok: false, message: 'Batas kirim email tercapai, coba lagi nanti.' };
+    sendMail_({ to: to, name: APP, subject: subj, htmlBody: mail_(esc_(subj), esc_(body).replace(/\n/g, '<br>')) });
+    return { ok: true };
+  }
+  return { ok: false, message: 'Aksi tidak dikenal' };
 }
 
 function profile_(b) {
@@ -214,7 +280,8 @@ function profile_(b) {
   }
   users_().getRange(s.u.row, 2).setValue(name);
   users_().getRange(s.u.row, 7, 1, 2).setValues([[photo, bio]]);
-  return { ok: true, user: { name: name, email: s.email, photo: photo, bio: bio } };
+  s.u.v[1] = name; s.u.v[6] = photo; s.u.v[7] = bio;
+  return { ok: true, user: userInfo_(s.u, s.email) };
 }
 
 function save_(b) {
@@ -246,27 +313,64 @@ function roomCreate_(b) {
   let code;
   for (let i = 0; i < 10; i++) { code = String(Math.floor(100000 + Math.random() * 900000)); if (!cache.get('room:' + code)) break; }
   const key = Utilities.getUuid();
-  cache.put('room:' + code, JSON.stringify({ key: key, host: s.name || 'Teman', state: null, at: Date.now() }), 21600);
+  cache.put('room:' + code, JSON.stringify({ key: key, host: s.name || 'Teman', state: null, members: {}, msgs: [], at: Date.now() }), 21600);
   return { ok: true, code: code, hostKey: key };
 }
 
+// Baca-ubah-tulis ruang dengan kunci supaya pesan & anggota tidak saling menimpa.
+function roomTx_(code, fn) {
+  const lock = LockService.getScriptLock();
+  try { lock.waitLock(5000); } catch (e) { return { ok: false, message: 'Server sibuk, coba lagi.' }; }
+  try {
+    const cache = CacheService.getScriptCache(), raw = cache.get('room:' + String(code));
+    if (!raw) return { ok: false, code: 'ROOM', message: 'Kode ruang tidak ditemukan atau sudah berakhir.' };
+    const r = JSON.parse(raw);
+    r.members = r.members || {}; r.msgs = r.msgs || [];
+    const out = fn(r);
+    if (out && out.ok === false) return out;
+    cache.put('room:' + String(code), JSON.stringify(r), 21600);
+    return out;
+  } finally { lock.releaseLock(); }
+}
+
+function roomView_(r, b, isHost) {
+  const now = Date.now(), since = Number(b.since || 0), members = [];
+  Object.keys(r.members).forEach(n => { if (now - r.members[n] < 30000) members.push(n); else delete r.members[n]; });
+  return { ok: true, host: r.host, state: r.state, now: now, members: members, host_: isHost,
+    msgs: r.msgs.filter(m => m.at > since), last: r.msgs.length ? r.msgs[r.msgs.length - 1].at : since };
+}
+
+const nm_ = v => String(v || '').replace(/[\u0000-\u001f]/g, '').trim().slice(0, 40);
+
 function roomSet_(b) {
-  const cache = CacheService.getScriptCache(), raw = cache.get('room:' + String(b.code));
-  if (!raw) return { ok: false, code: 'ROOM', message: 'Ruang sudah berakhir.' };
-  const r = JSON.parse(raw);
-  if (r.key !== b.hostKey) return { ok: false, message: 'Bukan pemilik ruang.' };
-  const st = b.state || {};
-  r.state = { id: String(st.id || '').slice(0, 20), title: String(st.title || '').slice(0, 120), artist: String(st.artist || '').slice(0, 120),
-    thumb: String(st.thumb || '').slice(0, 400), dur: Number(st.dur || 0), t: Number(st.t || 0), p: !!st.p, at: Date.now() };
-  cache.put('room:' + String(b.code), JSON.stringify(r), 21600);
-  return { ok: true };
+  return roomTx_(b.code, r => {
+    if (r.key !== b.hostKey) return { ok: false, message: 'Bukan pemilik ruang.' };
+    const st = b.state;
+    if (st) r.state = { id: String(st.id || '').slice(0, 20), title: String(st.title || '').slice(0, 120), artist: String(st.artist || '').slice(0, 120),
+      thumb: String(st.thumb || '').slice(0, 400), dur: Number(st.dur || 0), t: Number(st.t || 0), p: !!st.p, at: Date.now() };
+    return roomView_(r, b, true);
+  });
 }
 
 function roomGet_(b) {
-  const cache = CacheService.getScriptCache(), raw = cache.get('room:' + String(b.code));
-  if (!raw) return { ok: false, code: 'ROOM', message: 'Kode ruang tidak ditemukan atau sudah berakhir.' };
-  const r = JSON.parse(raw);
-  return { ok: true, host: r.host, state: r.state, now: Date.now() };
+  return roomTx_(b.code, r => {
+    const n = nm_(b.name);
+    if (n && n !== r.host) r.members[n] = Date.now();
+    return roomView_(r, b, false);
+  });
+}
+
+function roomMsg_(b) {
+  return roomTx_(b.code, r => {
+    const m = { n: nm_(b.name) || 'Teman', at: Date.now() };
+    if (b.emo) { if (!/^[\u{1F300}-\u{1FAFF}☀-➿❤️]{1,4}$/u.test(String(b.emo))) return { ok: false, message: 'Reaksi tidak valid.' }; m.k = 'emo'; m.t = String(b.emo); }
+    else if (b.song && b.song.id) { m.k = 'req'; m.song = { id: String(b.song.id).slice(0, 20), title: String(b.song.title || '').slice(0, 120), artist: String(b.song.artist || '').slice(0, 120), thumb: String(b.song.thumb || '').slice(0, 400) }; }
+    else { const t = String(b.text || '').trim().slice(0, 160); if (!t) return { ok: false, message: 'Pesan kosong.' }; m.k = 'chat'; m.t = t; }
+    if (r.msgs.length && r.msgs[r.msgs.length - 1].at >= m.at) m.at = r.msgs[r.msgs.length - 1].at + 1;
+    r.msgs.push(m);
+    if (r.msgs.length > 40) r.msgs = r.msgs.slice(-40);
+    return { ok: true, at: m.at };
+  });
 }
 
 // ---------- email ----------

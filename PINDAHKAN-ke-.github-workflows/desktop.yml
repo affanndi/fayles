@@ -1,0 +1,72 @@
+name: Build PC
+
+on:
+  push:
+    paths:
+      - 'desktop/**'
+      - 'app/src/main/assets/**'
+      - 'app/src/main/java/app/fayles/Yt.java'
+      - 'app/src/main/java/app/fayles/Np.java'
+      - 'app/src/main/java/app/fayles/LocalServer.java'
+      - 'app/src/main/java/app/fayles/Config.java'
+      - 'ci/desktop.sh'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  issues: write
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.11.1'
+
+      - name: Build Fayles PC
+        shell: bash
+        env:
+          FAYLES_REPO: ${{ github.repository }}
+          FAYLES_BUILD: ${{ github.run_number }}
+          FAYLES_ACCOUNT_API: ${{ secrets.FAYLES_ACCOUNT_API }}
+          FAYLES_APP_SECRET: ${{ secrets.FAYLES_APP_SECRET }}
+        run: bash ci/desktop.sh 2>&1 | tee build.log
+
+      - name: Publish release
+        if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: pc-v1.${{ github.run_number }}
+          make_latest: false
+          name: Fayles PC 1.${{ github.run_number }}
+          body: |
+            Fayles untuk Windows 10/11 (64-bit).
+            • Fayles-PC-Setup: pasang seperti aplikasi biasa (ada pintasan di menu Start & desktop).
+            • Fayles-PC-Portable.zip: tanpa pasang, ekstrak lalu buka Fayles.exe.
+            Kalau muncul "Windows melindungi PC Anda", klik "Info selengkapnya" lalu "Tetap jalankan". Itu karena aplikasi belum punya sertifikat berbayar Microsoft, bukan virus.
+          files: |
+            dist/*.exe
+            dist/*.zip
+
+      - name: Laporkan error build
+        if: failure()
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          {
+            echo "Build PC #${{ github.run_number }} gagal (commit ${{ github.sha }})."
+            echo
+            echo '```'
+            if [ -f build.log ]; then grep -E "error:|FAILURE|What went wrong|Could not|\.java:[0-9]+|jpackage" build.log | head -60; echo "-----"; tail -n 80 build.log; fi
+            echo '```'
+          } > report.md
+          gh issue create --title "Build PC #${{ github.run_number }} gagal" --body-file report.md
