@@ -66,7 +66,7 @@ function rateOk_(name, max) {
 
 function json_(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
 
-const NOLOCK = ['social', 'user_search', 'user_profile', 'chat_list', 'chat_get', 'chat_send', 'np_set', 'photos', 'notifs', 'inbox', 'chat_react'];
+const NOLOCK = ['social', 'user_search', 'user_profile', 'chat_list', 'chat_get', 'chat_send', 'np_set', 'photos', 'notifs', 'inbox', 'chat_react', 'match'];
 
 function handle_(b) {
   switch (b.action) {
@@ -81,7 +81,7 @@ function handle_(b) {
     case 'profile': return profile_(b);
     case 'admin_users': case 'admin_badge': case 'admin_announce': case 'admin_mail': return admin_(b);
     case 'social': case 'user_search': case 'user_profile': case 'follow': case 'privacy': case 'np_set':
-    case 'chat_list': case 'chat_get': case 'chat_send': case 'photos': case 'notifs': case 'friend_req': case 'req_answer': case 'inbox': case 'chat_react': return social_(b);
+    case 'chat_list': case 'chat_get': case 'chat_send': case 'photos': case 'notifs': case 'friend_req': case 'req_answer': case 'inbox': case 'chat_react': case 'match': return social_(b);
     case 'admin_ban': case 'admin_official': case 'admin_feature': case 'admin_live': case 'admin_broadcast': case 'admin_edit': case 'admin_delete': case 'admin_report': case 'admin_push': return admin_(b);
     case 'room_create': return roomCreate_(b);
     case 'room_msg': return roomMsg_(b);
@@ -655,6 +655,32 @@ function social_(b) {
       if (toRead.length) sh.getRangeList(toRead).setValue(1); // tandai sudah dibaca
       const u = allUsers_().find(z => String(z.v[12]) === peer);
       return { ok: true, msgs: out.slice(-300), readUpTo: readUpTo, rx: rxAll, peer: u ? pub_(u, me, { np: npOf_(u), following: myFollowing.indexOf(peer) >= 0 }) : null };
+    }
+    case 'match': {
+      // Kecocokan selera musik: dihitung di server dari data dengar masing-masing; data mentah teman tidak dikirim.
+      const id = String(b.uid || '');
+      const u = allUsers_().find(z => String(z.v[12]) === id);
+      if (!u || u.v[15] || id === me) return { ok: false, message: 'Pengguna tidak ditemukan.' };
+      const theyFollowMe = fv.some(r => r[0] === id && r[1] === me);
+      if (u.v[13] && !theyFollowMe) return { ok: false, message: 'Akun ini privat.' };
+      const prof = email => { const a = findAuth_(norm_(email)); let d = {}; try { d = JSON.parse(a && a.v[6] || '{}'); } catch (e) { }
+        const art = {}, songs = {}, disp = {};
+        const add = (t, w) => { if (!t || !t.title) return; const ar = String(t.artist || '').split(/,|&| x |•/)[0].trim().toLowerCase(); if (ar) { art[ar] = (art[ar] || 0) + w; disp[ar] = disp[ar] || String(t.artist || '').split(/,|&| x |•/)[0].trim(); } const k = String(t.title).toLowerCase().replace(/\s*[(\[].*$/, '').trim(); songs[k] = { w: (songs[k] ? songs[k].w : 0) + w, t: t.title, a: t.artist || '' }; };
+        Object.values(d.plays || {}).forEach(p => add(p, 1 + Math.min(20, (p.ms || 0) / 60000)));
+        (d.liked || []).forEach(t => add(t, 6));
+        (d.hist || []).forEach(t => add(t, 1));
+        return { art: art, songs: songs, disp: disp };
+      };
+      const A = prof(s.email), B = prof(u.v[2]);
+      const cos = (x, y) => { let dot = 0, nx = 0, ny = 0; Object.keys(x).forEach(k => { nx += x[k] * x[k]; if (y[k]) dot += x[k] * y[k]; }); Object.keys(y).forEach(k => { ny += y[k] * y[k]; }); return nx && ny ? dot / Math.sqrt(nx * ny) : 0; };
+      const sw = o => Object.fromEntries(Object.keys(o).map(k => [k, o[k].w]));
+      const nA = Object.keys(A.art).length, nB = Object.keys(B.art).length;
+      if (nA < 2 || nB < 2) return { ok: true, enough: false, me: nA >= 2 };
+      const raw = 0.65 * cos(A.art, B.art) + 0.35 * cos(sw(A.songs), sw(B.songs));
+      const score = Math.round(Math.min(99, Math.max(3, Math.sqrt(raw) * 100)));
+      const commonArt = Object.keys(A.art).filter(k => B.art[k]).sort((x, y) => (B.art[y] + A.art[y]) - (B.art[x] + A.art[x])).slice(0, 5);
+      const commonSongs = Object.keys(A.songs).filter(k => B.songs[k]).sort((x, y) => (B.songs[y].w + A.songs[y].w) - (B.songs[x].w + A.songs[x].w)).slice(0, 5).map(k => ({ title: A.songs[k].t, artist: A.songs[k].a }));
+      return { ok: true, enough: true, score: score, artists: commonArt.map(k => A.disp[k] || k), songs: commonSongs, name: u.v[1] };
     }
     case 'chat_react': {
       const peer = String(b.uid || ''), key = pairKey_(me, peer), at = Number(b.at || 0), sh = msgs_();

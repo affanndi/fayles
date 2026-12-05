@@ -11,6 +11,7 @@ import android.graphics.Color;
 import android.graphics.Insets;
 import android.net.Uri;
 import android.os.Build;
+import java.io.IOException;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
@@ -587,6 +588,41 @@ public class MainActivity extends Activity {
                     startActivity(Intent.createChooser(i, "Bagikan"));
                 } catch (Exception ignored) { }
             });
+        }
+        /** Simpan atau bagikan file buatan tampilan (poster PNG / video). mode: "save" atau "share". */
+        @JavascriptInterface public void saveFile(String dataUrl, String mime, String name, String text, String mode) {
+            new Thread(() -> {
+                try {
+                    byte[] data = Base64.decode(dataUrl.substring(dataUrl.indexOf(',') + 1), Base64.DEFAULT);
+                    String safe = name.replaceAll("[^\\w.-]", "_");
+                    boolean video = mime.startsWith("video/");
+                    if ("save".equals(mode)) {
+                        if (Build.VERSION.SDK_INT >= 29) {
+                            android.content.ContentValues v = new android.content.ContentValues();
+                            v.put(android.provider.MediaStore.MediaColumns.DISPLAY_NAME, safe);
+                            v.put(android.provider.MediaStore.MediaColumns.MIME_TYPE, mime);
+                            v.put(android.provider.MediaStore.MediaColumns.RELATIVE_PATH, (video ? "Movies" : "Pictures") + "/Fayles");
+                            Uri col = video ? android.provider.MediaStore.Video.Media.EXTERNAL_CONTENT_URI : android.provider.MediaStore.Images.Media.EXTERNAL_CONTENT_URI;
+                            Uri u = getContentResolver().insert(col, v);
+                            if (u == null) throw new IOException("gagal");
+                            try (java.io.OutputStream o = getContentResolver().openOutputStream(u)) { if (o == null) throw new IOException("gagal"); o.write(data); }
+                            toUi("faylesToast", JSONObject.quote("Tersimpan di Galeri (" + (video ? "Movies" : "Pictures") + "/Fayles)"));
+                            return;
+                        }
+                        // Android 9 ke bawah: pakai lembar bagikan supaya bisa disimpan tanpa izin penyimpanan.
+                    }
+                    File dir = new File(getCacheDir(), "share");
+                    dir.mkdirs();
+                    File f = new File(dir, safe);
+                    try (FileOutputStream o = new FileOutputStream(f)) { o.write(data); }
+                    Uri uri = FileProvider.getUriForFile(MainActivity.this, getPackageName() + ".files", f);
+                    Intent i = new Intent(Intent.ACTION_SEND).setType(mime).putExtra(Intent.EXTRA_STREAM, uri)
+                            .putExtra(Intent.EXTRA_TEXT, text).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                    main.post(() -> { try { startActivity(Intent.createChooser(i, "Bagikan")); } catch (Exception ignored) { } });
+                } catch (Exception e) {
+                    toUi("faylesToast", JSONObject.quote("Gagal menyimpan file"));
+                }
+            }).start();
         }
         @JavascriptInterface public void shareImage(String dataUrl, String text) {
             new Thread(() -> {
