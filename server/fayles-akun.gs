@@ -81,7 +81,7 @@ function handle_(b) {
     case 'admin_users': case 'admin_badge': case 'admin_announce': case 'admin_mail': return admin_(b);
     case 'social': case 'user_search': case 'user_profile': case 'follow': case 'privacy': case 'np_set':
     case 'chat_list': case 'chat_get': case 'chat_send': case 'photos': return social_(b);
-    case 'admin_ban': case 'admin_official': return admin_(b);
+    case 'admin_ban': case 'admin_official': case 'admin_feature': return admin_(b);
     case 'room_create': return roomCreate_(b);
     case 'room_msg': return roomMsg_(b);
     case 'room_set': return roomSet_(b);
@@ -258,7 +258,8 @@ function admin_(b) {
     const off = PropertiesService.getScriptProperties().getProperty('OFFICIAL') || '';
     const fvv = SpreadsheetApp.getActive().getSheetByName('Ikuti');
     if (fvv) fvv.getDataRange().getValues().slice(1).forEach(r => { const x = users.find(u => u.uid === String(r[1])); if (x) x.followers++; });
-    users.forEach(u => { u.official = !!off && u.uid === off; });
+    const feat = (PropertiesService.getScriptProperties().getProperty('FEATURED') || '').split(',');
+    users.forEach(u => { u.official = !!off && u.uid === off; u.featured = !!u.uid && feat.indexOf(u.uid) >= 0; });
     const pm = SpreadsheetApp.getActive().getSheetByName('Pesan'), ik = SpreadsheetApp.getActive().getSheetByName('Ikuti');
     return { ok: true, users: users, stats: { total: users.length, today: v.filter(r => String(r[10] || '') === today).length,
       newWeek: users.filter(u => u.joined > week).length, withPhoto: users.filter(u => u.hasPhoto).length,
@@ -279,6 +280,16 @@ function admin_(b) {
     sh.getRange(u.row, 16).setValue(b.on ? 'YA' : '');
     if (b.on) { const a = findAuth_(norm_(b.email)); if (a) auth_().getRange(a.row, 4).setValue(''); } // keluarkan dari semua HP
     return { ok: true, banned: !!b.on };
+  }
+  if (b.action === 'admin_feature') {
+    // Akun pilihan: dipromosikan di tab Teman semua pengguna supaya mendapat pengikut sungguhan.
+    const u = findUser_(norm_(b.email));
+    if (!u) return { ok: false, message: 'Pengguna tidak ditemukan.' };
+    const props = PropertiesService.getScriptProperties(), id = uidOf_(u);
+    let list = (props.getProperty('FEATURED') || '').split(',').filter(Boolean).filter(x => x !== id);
+    if (b.on) list.unshift(id);
+    props.setProperty('FEATURED', list.slice(0, 12).join(','));
+    return { ok: true, featured: !!b.on };
   }
   if (b.action === 'admin_official') {
     // Akun resmi: diikuti otomatis oleh setiap pengguna baru (mereka tetap bisa berhenti mengikuti).
@@ -452,7 +463,9 @@ function social_(b) {
       const following = myFollowing.map(id => byId[id]).filter(u => u && !u.v[15]).map(u => pub_(u, me, { np: npOf_(u) }));
       const off = PropertiesService.getScriptProperties().getProperty('OFFICIAL') || '';
       const sug = off && off !== me && myFollowing.indexOf(off) < 0 && byId[off] ? pub_(byId[off], me) : null;
-      return { ok: true, me: me, followers: followersOf(me), followingCount: myFollowing.length, following: following, unread: unreadCount_(me), official: sug };
+      const feat = (PropertiesService.getScriptProperties().getProperty('FEATURED') || '').split(',').filter(id => id && id !== me && id !== off && myFollowing.indexOf(id) < 0 && byId[id] && !byId[id].v[15] && !byId[id].v[13])
+        .slice(0, 8).map(id => pub_(byId[id], me, { followers: followersOf(id) }));
+      return { ok: true, me: me, followers: followersOf(me), followingCount: myFollowing.length, following: following, unread: unreadCount_(me), official: sug, featured: feat };
     }
     case 'chat_list': {
       const users = allUsers_(), byId = {};
