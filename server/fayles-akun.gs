@@ -317,20 +317,16 @@ function roomCreate_(b) {
   return { ok: true, code: code, hostKey: key };
 }
 
-// Baca-ubah-tulis ruang dengan kunci supaya pesan & anggota tidak saling menimpa.
+// Baca-ubah-tulis ruang. doPost sudah memegang kunci skrip, jadi permintaan tidak saling menimpa.
 function roomTx_(code, fn) {
-  const lock = LockService.getScriptLock();
-  try { lock.waitLock(5000); } catch (e) { return { ok: false, message: 'Server sibuk, coba lagi.' }; }
-  try {
-    const cache = CacheService.getScriptCache(), raw = cache.get('room:' + String(code));
-    if (!raw) return { ok: false, code: 'ROOM', message: 'Kode ruang tidak ditemukan atau sudah berakhir.' };
-    const r = JSON.parse(raw);
-    r.members = r.members || {}; r.msgs = r.msgs || [];
-    const out = fn(r);
-    if (out && out.ok === false) return out;
-    cache.put('room:' + String(code), JSON.stringify(r), 21600);
-    return out;
-  } finally { lock.releaseLock(); }
+  const cache = CacheService.getScriptCache(), raw = cache.get('room:' + String(code));
+  if (!raw) return { ok: false, code: 'ROOM', message: 'Kode ruang tidak ditemukan atau sudah berakhir.' };
+  const r = JSON.parse(raw);
+  r.members = r.members || {}; r.msgs = r.msgs || [];
+  const out = fn(r);
+  if (out && out.ok === false) return out;
+  cache.put('room:' + String(code), JSON.stringify(r), 21600);
+  return out;
 }
 
 function roomView_(r, b, isHost) {
