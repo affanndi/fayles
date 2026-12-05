@@ -65,7 +65,7 @@ function rateOk_(name, max) {
 
 function json_(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
 
-const NOLOCK = ['social', 'user_search', 'user_profile', 'chat_list', 'chat_get', 'chat_send', 'np_set', 'photos'];
+const NOLOCK = ['social', 'user_search', 'user_profile', 'chat_list', 'chat_get', 'chat_send', 'np_set', 'photos', 'notifs'];
 
 function handle_(b) {
   switch (b.action) {
@@ -80,8 +80,8 @@ function handle_(b) {
     case 'profile': return profile_(b);
     case 'admin_users': case 'admin_badge': case 'admin_announce': case 'admin_mail': return admin_(b);
     case 'social': case 'user_search': case 'user_profile': case 'follow': case 'privacy': case 'np_set':
-    case 'chat_list': case 'chat_get': case 'chat_send': case 'photos': return social_(b);
-    case 'admin_ban': case 'admin_official': case 'admin_feature': return admin_(b);
+    case 'chat_list': case 'chat_get': case 'chat_send': case 'photos': case 'notifs': case 'friend_req': case 'req_answer': return social_(b);
+    case 'admin_ban': case 'admin_official': case 'admin_feature': case 'admin_live': case 'admin_broadcast': case 'admin_edit': case 'admin_delete': case 'admin_report': return admin_(b);
     case 'room_create': return roomCreate_(b);
     case 'room_msg': return roomMsg_(b);
     case 'room_set': return roomSet_(b);
@@ -264,7 +264,7 @@ function admin_(b) {
     return { ok: true, users: users, stats: { total: users.length, today: v.filter(r => String(r[10] || '') === today).length,
       newWeek: users.filter(u => u.joined > week).length, withPhoto: users.filter(u => u.hasPhoto).length,
       messages: pm ? Math.max(0, pm.getLastRow() - 1) : 0, follows: ik ? Math.max(0, ik.getLastRow() - 1) : 0,
-      banned: users.filter(u => u.banned).length, priv: users.filter(u => u.priv).length }, announce: announce_() };
+      banned: users.filter(u => u.banned).length, priv: users.filter(u => u.priv).length, daily: daily_(users) }, announce: announce_() };
   }
   if (b.action === 'admin_badge') {
     const u = findUser_(norm_(b.email));
@@ -281,6 +281,45 @@ function admin_(b) {
     if (b.on) { const a = findAuth_(norm_(b.email)); if (a) auth_().getRange(a.row, 4).setValue(''); } // keluarkan dari semua HP
     return { ok: true, banned: !!b.on };
   }
+  if (b.action === 'admin_live') {
+    // Lagu yang sedang diputar semua pengguna (yang tidak privat), untuk dipantau pemilik.
+    const c = CacheService.getScriptCache(), out = [];
+    allUsers_().forEach(u => { if (!u.v[12] || u.v[13]) return; const raw = c.get('np:' + u.v[12]); if (!raw) return; const n = JSON.parse(raw); if (Date.now() - n.at < 20 * 60000) out.push({ name: u.v[1], uid: String(u.v[12]), np: n }); });
+    out.sort((x, y) => y.np.at - x.np.at);
+    const top = {};
+    out.forEach(x => { const k = x.np.title + ' — ' + x.np.artist; top[k] = (top[k] || 0) + 1; });
+    return { ok: true, live: out, top: Object.keys(top).map(k => ({ song: k, n: top[k] })).sort((a, c2) => c2.n - a.n).slice(0, 10) };
+  }
+  if (b.action === 'admin_broadcast') {
+    // Pesan siaran: dikirim sebagai chat dari akun resmi (atau akun pemilik) ke semua pengguna, tersimpan permanen.
+    const text = String(b.text || '').trim().slice(0, 1000);
+    if (!text) return { ok: false, message: 'Tulis pesannya dulu.' };
+    const off = PropertiesService.getScriptProperties().getProperty('OFFICIAL') || uidOf_(s.u);
+    const rows = [], at = Date.now();
+    allUsers_().forEach((u, i) => { const id = uidOf_(u); if (id !== off && !u.v[15]) rows.push([pairKey_(off, id), at + i, off, id, 'text', text, '']); });
+    if (rows.length) msgs_().getRange(msgs_().getLastRow() + 1, 1, rows.length, 7).setValues(rows);
+    return { ok: true, sent: rows.length };
+  }
+  if (b.action === 'admin_edit') {
+    const u = findUser_(norm_(b.email));
+    if (!u) return { ok: false, message: 'Pengguna tidak ditemukan.' };
+    if (typeof b.name === 'string' && b.name.trim()) sh.getRange(u.row, 2).setValue(b.name.trim().slice(0, 60));
+    if (typeof b.bio === 'string') sh.getRange(u.row, 8).setValue(b.bio.trim().slice(0, 120));
+    if (b.removePhoto) sh.getRange(u.row, 7).setValue('');
+    return { ok: true };
+  }
+  if (b.action === 'admin_delete') {
+    const email = norm_(b.email), u = findUser_(email);
+    if (!u) return { ok: false, message: 'Pengguna tidak ditemukan.' };
+    if (isOwner_(email)) return { ok: false, message: 'Akun pemilik tidak bisa dihapus.' };
+    const id = String(u.v[12] || '');
+    const a = findAuth_(email);
+    if (a) auth_().deleteRow(a.row);
+    sh.deleteRow(u.row);
+    if (id) { const f = follows_(), fv = f.getDataRange().getValues(); for (let i = fv.length - 1; i >= 1; i--) if (fv[i][0] === id || fv[i][1] === id) f.deleteRow(i + 1); }
+    return { ok: true };
+  }
+  if (b.action === 'admin_report') { kirimLaporanExcel(); return { ok: true }; }
   if (b.action === 'admin_feature') {
     // Akun pilihan: dipromosikan di tab Teman semua pengguna supaya mendapat pengikut sungguhan.
     const u = findUser_(norm_(b.email));
@@ -363,6 +402,22 @@ function logout_(b) {
 const FOLLOW_HEADER = ['Pengikut (ID)', 'Diikuti (ID)', 'Sejak'];
 const MSG_HEADER = ['Kunci', 'Waktu', 'Dari (ID)', 'Ke (ID)', 'Jenis', 'Isi', 'Dibaca'];
 const follows_ = () => sheet_('Ikuti', FOLLOW_HEADER);
+const REQ_HEADER = ['Dari (ID)', 'Ke (ID)', 'Jenis', 'Waktu', 'Status'];
+const NOTIF_HEADER = ['Untuk (ID)', 'Waktu', 'Jenis', 'Dari (ID)', 'Info', 'Dibaca'];
+const reqs_ = () => sheet_('Permintaan', REQ_HEADER);
+const notifs_ = () => sheet_('Notif', NOTIF_HEADER);
+function notify_(to, kind, from, info) { try { notifs_().appendRow([to, Date.now(), kind, from, info || '', '']); } catch (e) { console.error(e); } }
+function pendingReq_(from, to, kind) {
+  const v = reqs_().getDataRange().getValues();
+  for (let i = 1; i < v.length; i++) if (v[i][0] === from && v[i][1] === to && v[i][2] === kind && v[i][4] === 'menunggu') return i + 1;
+  return -1;
+}
+function addFollow_(a, b) {
+  const sh = follows_(), v = sh.getDataRange().getValues();
+  for (let i = 1; i < v.length; i++) if (v[i][0] === a && v[i][1] === b) return false;
+  sh.appendRow([a, b, new Date()]);
+  return true;
+}
 const msgs_ = () => sheet_('Pesan', MSG_HEADER);
 
 // ID publik acak per pengguna (email tidak pernah dibagikan ke pengguna lain).
@@ -432,8 +487,17 @@ function social_(b) {
       const rows = fsh.getDataRange().getValues();
       let found = -1;
       for (let i = 1; i < rows.length; i++) if (rows[i][0] === me && rows[i][1] === id) { found = i + 1; break; }
-      if (b.on && found < 0) fsh.appendRow([me, id, new Date()]);
+      if (b.on && found < 0) {
+        // Akun privat: jadi permintaan mengikuti yang harus disetujui dulu.
+        if (t.v[13] && !fv.some(r => r[0] === id && r[1] === me)) {
+          if (pendingReq_(me, id, 'follow') < 0) { reqs_().appendRow([me, id, 'follow', Date.now(), 'menunggu']); notify_(id, 'follow_req', me); }
+          return { ok: true, following: false, pending: true };
+        }
+        fsh.appendRow([me, id, new Date()]);
+        notify_(id, 'follow', me);
+      }
       if (!b.on && found > 0) fsh.deleteRow(found);
+      if (!b.on) { const pr = pendingReq_(me, id, 'follow'); if (pr > 0) reqs_().getRange(pr, 5).setValue('dibatalkan'); }
       return { ok: true, following: !!b.on };
     }
     case 'user_search': {
@@ -447,15 +511,60 @@ function social_(b) {
       const u = allUsers_().find(x => String(x.v[12]) === String(b.uid));
       if (!u || u.v[15]) return { ok: false, message: 'Pengguna tidak ditemukan.' };
       const id = uidOf_(u), isMe = id === me, theyFollowMe = fv.some(r => r[0] === id && r[1] === me);
-      if (u.v[13] && !isMe && !theyFollowMe && myFollowing.indexOf(id) < 0) return { ok: true, user: { uid: id, name: u.v[1], priv: true, locked: true, badges: badgesOf_(u, u.v[2]), pv: pv_(u.v[6]) } };
+      if (u.v[13] && !isMe && !theyFollowMe && myFollowing.indexOf(id) < 0) return { ok: true, user: { uid: id, name: u.v[1], priv: true, locked: true, badges: badgesOf_(u, u.v[2]), pv: pv_(u.v[6]), followPending: pendingReq_(me, id, 'follow') > 0, friend: pendingReq_(me, id, 'friend') > 0 ? 'sent' : '' } };
       // Daftar pengikut tidak pernah dikirim, hanya jumlahnya.
+      const fr = myFollowing.indexOf(id) >= 0 && theyFollowMe ? 'friend' : pendingReq_(me, id, 'friend') > 0 ? 'sent' : pendingReq_(id, me, 'friend') > 0 ? 'received' : '';
       return { ok: true, user: pub_(u, me, { followers: followersOf(id), followingCount: followingOf(id), following: myFollowing.indexOf(id) >= 0,
+        friend: fr, followPending: pendingReq_(me, id, 'follow') > 0, followsMe: theyFollowMe,
         np: isMe ? null : npOf_(u), streak: String(u.v[10] || '') >= day_(new Date(Date.now() - 86400000)) ? Number(u.v[9] || 0) : 0 }) };
     }
     case 'photos': {
       const ids = (Array.isArray(b.uids) ? b.uids : []).slice(0, 30).map(String), map = {};
       allUsers_().forEach(u => { const id = String(u.v[12]); if (ids.indexOf(id) >= 0) map[id] = String(u.v[6] || ''); });
       return { ok: true, photos: map };
+    }
+    case 'friend_req': {
+      const id = String(b.uid || '');
+      const t = allUsers_().find(u => String(u.v[12]) === id);
+      if (!t || t.v[15] || id === me) return { ok: false, message: 'Pengguna tidak ditemukan.' };
+      if (b.cancel) { const pr = pendingReq_(me, id, 'friend'); if (pr > 0) reqs_().getRange(pr, 5).setValue('dibatalkan'); return { ok: true, status: '' }; }
+      const mutual = myFollowing.indexOf(id) >= 0 && fv.some(r => r[0] === id && r[1] === me);
+      if (mutual) return { ok: true, status: 'friend' };
+      const rev = pendingReq_(id, me, 'friend');
+      if (rev > 0) { // dia sudah meminta duluan: langsung berteman
+        reqs_().getRange(rev, 5).setValue('diterima'); addFollow_(me, id); addFollow_(id, me); notify_(id, 'friend_ok', me);
+        return { ok: true, status: 'friend' };
+      }
+      if (pendingReq_(me, id, 'friend') < 0) { reqs_().appendRow([me, id, 'friend', Date.now(), 'menunggu']); notify_(id, 'friend_req', me); }
+      return { ok: true, status: 'sent' };
+    }
+    case 'req_answer': {
+      const from = String(b.uid || ''), kind = b.kind === 'follow' ? 'follow' : 'friend', pr = pendingReq_(from, me, kind);
+      if (pr < 0) return { ok: false, message: 'Permintaan sudah tidak berlaku.' };
+      reqs_().getRange(pr, 5).setValue(b.accept ? 'diterima' : 'ditolak');
+      if (b.accept) {
+        addFollow_(from, me);
+        if (kind === 'friend') addFollow_(me, from);
+        notify_(from, kind === 'friend' ? 'friend_ok' : 'follow_ok', me);
+      }
+      return { ok: true };
+    }
+    case 'notifs': {
+      const users = allUsers_(), byId = {};
+      users.forEach(u => { if (u.v[12]) byId[String(u.v[12])] = u; });
+      const nsh = notifs_(), nv = nsh.getDataRange().getValues(), list = [], unreadCells = [];
+      for (let i = nv.length - 1; i >= 1 && list.length < 60; i--) {
+        const r = nv[i];
+        if (r[0] !== me) continue;
+        const u = byId[String(r[3])];
+        if (!u || u.v[15]) continue;
+        if (!r[5]) unreadCells.push('F' + (i + 1));
+        list.push(Object.assign({ at: Number(r[1]), kind: r[2], read: !!r[5] }, { user: pub_(u, me) }));
+      }
+      if (b.mark && unreadCells.length) nsh.getRangeList(unreadCells).setValue(1);
+      const rv = reqs_().getDataRange().getValues(), incoming = [];
+      for (let i = 1; i < rv.length; i++) if (rv[i][1] === me && rv[i][4] === 'menunggu' && byId[String(rv[i][0])]) incoming.push({ kind: rv[i][2], at: Number(rv[i][3]), user: pub_(byId[String(rv[i][0])], me) });
+      return { ok: true, notifs: list, requests: incoming.reverse() };
     }
     case 'social': {
       const users = allUsers_(), byId = {};
@@ -465,7 +574,12 @@ function social_(b) {
       const sug = off && off !== me && myFollowing.indexOf(off) < 0 && byId[off] ? pub_(byId[off], me) : null;
       const feat = (PropertiesService.getScriptProperties().getProperty('FEATURED') || '').split(',').filter(id => id && id !== me && id !== off && myFollowing.indexOf(id) < 0 && byId[id] && !byId[id].v[15] && !byId[id].v[13])
         .slice(0, 8).map(id => pub_(byId[id], me, { followers: followersOf(id) }));
-      return { ok: true, me: me, followers: followersOf(me), followingCount: myFollowing.length, following: following, unread: unreadCount_(me), official: sug, featured: feat };
+      const followsMe = fv.filter(r => r[1] === me).map(r => String(r[0]));
+      following.forEach(f => { f.friend = followsMe.indexOf(f.uid) >= 0; });
+      const nv = notifs_().getDataRange().getValues().slice(1), rv = reqs_().getDataRange().getValues().slice(1);
+      const notifUnread = nv.filter(r => r[0] === me && !r[5]).length, reqIn = rv.filter(r => r[1] === me && r[4] === 'menunggu').length;
+      return { ok: true, me: me, followers: followersOf(me), followingCount: myFollowing.length, following: following, unread: unreadCount_(me), official: sug, featured: feat,
+        friends: following.filter(f => f.friend).length, notifUnread: notifUnread, reqIn: reqIn };
     }
     case 'chat_list': {
       const users = allUsers_(), byId = {};
@@ -515,6 +629,17 @@ function social_(b) {
     }
   }
   return { ok: false, message: 'Aksi tidak dikenal' };
+}
+
+function daily_(users) {
+  const out = [];
+  for (let d = 13; d >= 0; d--) {
+    const start = new Date(); start.setHours(0, 0, 0, 0); start.setDate(start.getDate() - d);
+    const end = start.getTime() + 86400000;
+    out.push({ day: Utilities.formatDate(start, 'Asia/Jakarta', 'd/M'), joined: users.filter(u => u.joined >= start.getTime() && u.joined < end).length,
+      active: users.filter(u => u.last >= start.getTime() && u.last < end).length });
+  }
+  return out;
 }
 
 function unreadCount_(me) {
@@ -640,7 +765,7 @@ function kirimLaporanExcel() {
 
 /** Jalankan sekali dari editor untuk membuat lembar dan memberi izin. */
 function siapkan() {
-  users_(); auth_(); follows_(); msgs_();
+  users_(); auth_(); follows_(); msgs_(); reqs_(); notifs_();
   allUsers_().forEach(uidOf_);
   console.log('Siap. Sekarang Deploy > New deployment > Web app.');
 }
