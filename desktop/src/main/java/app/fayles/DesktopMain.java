@@ -54,6 +54,7 @@ public final class DesktopMain {
             return;
         }
 
+        makeShortcut(dir);
         LocalServer.desktop = true;
         Np.init();
         LocalServer server = new LocalServer(new Context(dir));
@@ -69,6 +70,23 @@ public final class DesktopMain {
         } else {
             idleExit(300_000);
         }
+    }
+
+    /** Sekali saja: buat pintasan Fayles di Desktop (berguna untuk versi portable). */
+    private static void makeShortcut(File dir) {
+        try {
+            File flag = new File(dir, "pintasan.ok");
+            String exe = System.getProperty("jpackage.app-path");
+            if (flag.exists() || exe == null || !System.getProperty("os.name", "").toLowerCase(Locale.ROOT).contains("win")) return;
+            String desk = System.getenv("USERPROFILE") + "\\Desktop\\Fayles.lnk";
+            if (new File(desk).exists()) { flag.createNewFile(); return; }
+            String ps = "$s=(New-Object -ComObject WScript.Shell).CreateShortcut([Environment]::GetFolderPath('Desktop')+'\\Fayles.lnk');"
+                    + "$s.TargetPath='" + exe.replace("'", "''") + "';$s.WorkingDirectory='" + new File(exe).getParent().replace("'", "''") + "';"
+                    + "$s.IconLocation='" + exe.replace("'", "''") + ",0';$s.Description='Fayles - musik tanpa iklan';$s.Save()";
+            Process p = new ProcessBuilder("powershell", "-NoProfile", "-NonInteractive", "-WindowStyle", "Hidden", "-Command", ps)
+                    .redirectErrorStream(true).redirectOutput(ProcessBuilder.Redirect.DISCARD).start();
+            if (p.waitFor() == 0) flag.createNewFile();
+        } catch (Throwable ignored) { }
     }
 
     private static void idleExit(long idleMs) throws InterruptedException {
