@@ -66,7 +66,7 @@ function rateOk_(name, max) {
 
 function json_(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
 
-const NOLOCK = ['social', 'user_search', 'user_profile', 'chat_list', 'chat_get', 'chat_send', 'np_set', 'photos', 'notifs', 'inbox', 'chat_react', 'match', 'chat_prefs', 'chat_del'];
+const NOLOCK = ['hb', 'social', 'user_search', 'user_profile', 'chat_list', 'chat_get', 'chat_send', 'np_set', 'photos', 'notifs', 'inbox', 'chat_react', 'match', 'chat_prefs', 'chat_del'];
 
 function handle_(b) {
   switch (b.action) {
@@ -83,6 +83,8 @@ function handle_(b) {
     case 'social': case 'user_search': case 'user_profile': case 'follow': case 'privacy': case 'np_set':
     case 'chat_list': case 'chat_get': case 'chat_send': case 'photos': case 'notifs': case 'friend_req': case 'req_answer': case 'inbox': case 'chat_react': case 'match': case 'chat_prefs': case 'chat_del': return social_(b);
     case 'admin_ban': case 'admin_official': case 'admin_feature': case 'admin_live': case 'admin_broadcast': case 'admin_edit': case 'admin_delete': case 'admin_report': case 'admin_push': return admin_(b);
+    case 'hb': return hb_(b);
+    case 'admin_active': return adminActive_(b);
     case 'room_create': return roomCreate_(b);
     case 'room_msg': return roomMsg_(b);
     case 'room_set': return roomSet_(b);
@@ -433,6 +435,55 @@ function addFollow_(a, b) {
 const msgs_ = () => { const sh = sheet_('Pesan', MSG_HEADER); if (sh.getRange(1, 8).getValue() === '') sh.getRange(1, 8, 1, 2).setValues([['Balasan', 'Reaksi']]).setFontWeight('bold'); return sh; };
 
 // ID publik acak per pengguna (email tidak pernah dibagikan ke pengguna lain).
+/* ---------- Pengguna aktif (login & tamu) ---------- */
+// Aplikasi mengirim sinyal "hb" tiap ±4 menit selama dibuka. Isinya hanya ID acak perangkat
+// (bukan data pribadi), jenis perangkat, versi, dan token jika sedang masuk.
+const HB_SHARDS = 16, HB_WIN = 5 * 60000;
+function hbShard_(dev) { let h = 0; for (let i = 0; i < dev.length; i++) h = (h * 31 + dev.charCodeAt(i)) | 0; return Math.abs(h) % HB_SHARDS; }
+function hb_(b) {
+  const dev = String(b.dev || '').replace(/[^\w-]/g, '').slice(0, 40);
+  if (dev.length < 8) return { ok: false };
+  const c = CacheService.getScriptCache(), now = Date.now(), plat = b.plat === 'pc' ? 'pc' : 'android';
+  let uid = '';
+  if (b.token) {
+    const tk = 'tk:' + Utilities.base64EncodeWebSafe(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, String(b.token))).slice(0, 32);
+    uid = c.get(tk);
+    if (uid === null) { const ss = byToken_(b.token); uid = ss && ss.u ? uidOf_(ss.u) : ''; c.put(tk, uid, 21600); }
+  }
+  const bucket = Math.floor(now / HB_WIN), k = 'on:' + bucket + ':' + hbShard_(dev);
+  const m = JSON.parse(c.get(k) || '{}');
+  m[dev] = { u: uid, p: plat, v: String(b.ver || '').slice(0, 12), at: now };
+  c.put(k, JSON.stringify(m), 900);
+  // aktif harian: dicatat sekali per perangkat (per 6 jam) di lembar "Aktif"
+  const day = day_(), sk = 'seen:' + day + ':' + dev + ':' + (uid ? 1 : 0);
+  if (!c.get(sk)) { c.put(sk, '1', 21600); sheet_('Aktif', ['Hari', 'Perangkat', 'ID pengguna', 'Jenis', 'Waktu']).appendRow([day, dev, uid, plat, new Date()]); }
+  return { ok: true };
+}
+function adminActive_(b) {
+  const s = byToken_(b.token);
+  if (!s || !isOwner_(s.email)) return { ok: false, code: 'FORBIDDEN', message: 'Khusus pemilik Fayles.' };
+  const c = CacheService.getScriptCache(), now = Date.now(), bk = Math.floor(now / HB_WIN), keys = [];
+  for (let i = 0; i < HB_SHARDS; i++) { keys.push('on:' + bk + ':' + i); keys.push('on:' + (bk - 1) + ':' + i); }
+  const all = c.getAll(keys), devs = {};
+  Object.keys(all).forEach(k => { const m = JSON.parse(all[k] || '{}'); Object.keys(m).forEach(d => { if (now - m[d].at < 2 * HB_WIN && (!devs[d] || devs[d].at < m[d].at)) devs[d] = m[d]; }); });
+  const names = {}; allUsers_().forEach(u => { names[uidOf_(u)] = u.v[1]; });
+  const online = Object.keys(devs).map(d => devs[d]), users = {};
+  online.forEach(o => { if (o.u) users[o.u] = { uid: o.u, name: names[o.u] || 'Pengguna', p: o.p, at: Math.max(o.at, (users[o.u] || {}).at || 0) }; });
+  const now_ = { total: online.length, login: online.filter(o => o.u).length, guest: online.filter(o => !o.u).length,
+    android: online.filter(o => o.p === 'android').length, pc: online.filter(o => o.p === 'pc').length,
+    users: Object.keys(users).map(k => users[k]).sort((a, c2) => c2.at - a.at).slice(0, 50) };
+  // 7 hari terakhir (perangkat unik per hari)
+  const sh = sheet_('Aktif', ['Hari', 'Perangkat', 'ID pengguna', 'Jenis', 'Waktu']), v = sh.getDataRange().getValues().slice(1);
+  const days = []; for (let i = 6; i >= 0; i--) days.push(day_(new Date(now - i * 86400000)));
+  const per = {}; days.forEach(d => per[d] = { day: d, login: {}, guest: {}, users: {} });
+  v.forEach(r => { const d = String(r[0]), p = per[d]; if (!p) return; if (r[2]) { p.login[r[1]] = 1; p.users[r[2]] = 1; } else p.guest[r[1]] = 1; });
+  const week = days.map(d => { const p = per[d], lg = Object.keys(p.login); return { day: d, users: Object.keys(p.users).length, guest: Object.keys(p.guest).filter(x => lg.indexOf(x) < 0).length }; });
+  // bersihkan catatan lebih dari 30 hari
+  const old = day_(new Date(now - 30 * 86400000)); let cut = 0; while (cut < v.length && String(v[cut][0]) < old) cut++;
+  if (cut > 0) sh.deleteRows(2, cut);
+  return { ok: true, now: now_, week };
+}
+
 function uidOf_(u) {
   let id = String(u.v[12] || '');
   if (!id) {

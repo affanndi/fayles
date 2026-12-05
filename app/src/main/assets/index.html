@@ -557,6 +557,15 @@ body.inchat .chd{border-radius:0 0 22px 22px;padding-top:max(10px,env(safe-area-
 .pscol{display:flex;gap:8px;margin:10px 0 2px;flex-wrap:wrap}.pscol button{width:30px;height:30px;border-radius:50%;border:2px solid var(--line)}.pscol button.on{outline:3px solid var(--acc);outline-offset:2px}
 .psstk{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}.psstk button{font-size:26px;height:48px;border-radius:14px;background:var(--t1);border:1px solid var(--line)}
 .menu .mi.sel{background:var(--t2)}
+.actc{margin:0 16px 6px;padding:14px 16px;border-radius:22px}
+.acth{display:flex;align-items:center;gap:8px}.acth b{font-size:30px;letter-spacing:-.02em}.acth span:last-child{color:var(--mute);font-size:14px}
+.acth .dot{width:10px;height:10px;border-radius:50%;background:#22c55e;box-shadow:0 0 0 0 rgba(34,197,94,.6);animation:actPulse 1.8s infinite}
+@keyframes actPulse{70%{box-shadow:0 0 0 10px rgba(34,197,94,0)}100%{box-shadow:0 0 0 0 rgba(34,197,94,0)}}
+.actg{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:10px}.actg div{background:var(--t1);border:1px solid var(--line);border-radius:14px;padding:8px 6px;text-align:center}.actg b{display:block;font-size:18px}.actg small{font-size:11px;color:var(--mute);line-height:1.2;display:block}
+@media(max-width:380px){.actg{grid-template-columns:repeat(2,1fr)}}
+.actu{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}.actu .chip{font-size:12.5px;padding:5px 10px}
+.actb{height:90px}.actb>div span{visibility:visible!important}.actb i.g{background:var(--mute);opacity:.45}
+.lg{display:inline-block;width:9px;height:9px;border-radius:3px;margin:0 3px 0 6px;vertical-align:-1px}.lg.a{background:var(--acc)}.lg.g{background:var(--mute);opacity:.45}
 .chlog{margin:0 4px 14px;padding-left:18px;color:var(--mute);font-size:14px;line-height:1.6}
 .toast{position:fixed;left:50%;top:14px;transform:translate(-50%,-20px);opacity:0;z-index:95;padding:10px 18px;border-radius:999px;font-size:14px;transition:.3s;pointer-events:none;max-width:calc(100% - 32px);text-align:center}
 .toast.show{opacity:1;transform:translate(-50%,0)}
@@ -971,11 +980,25 @@ function vMe(){
  return o;
 }
 let ADM=null,admQ='';
-async function loadAdmin(){ADM={loading:true};const r=await acct({action:'admin_users',token:S.tok});ADM=r&&r.ok?r:{error:r&&r.message||'Gagal memuat'};if(S.mePage==='admin')render()}
+/* sinyal "sedang aktif" (ID perangkat acak, tanpa data pribadi) */
+const devId=(()=>{let d=LS.get('devid','');if(!d||d.length<8){d=(crypto.randomUUID?crypto.randomUUID():Date.now().toString(36)+Math.random().toString(36).slice(2)).replace(/[^\w-]/g,'');LS.set('devid',d)}return d})();
+let hbLast=0;function heartbeat(force){if(document.hidden&&!force)return;const n=Date.now();if(!force&&n-hbLast<230000)return;hbLast=n;try{acct({action:'hb',dev:devId,plat:S.desk?'pc':'android',ver:NB&&FaylesNative.version?FaylesNative.version():'web',token:S.tok||''}).catch(()=>{})}catch{}}
+setTimeout(()=>heartbeat(true),4000);setInterval(heartbeat,60000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)heartbeat()});
+async function loadAdmin(){ADM={loading:true};const r=await acct({action:'admin_users',token:S.tok});ADM=r&&r.ok?r:{error:r&&r.message||'Gagal memuat'};if(S.mePage==='admin')render();if(ADM.users)loadActive()}
+async function loadActive(){if(!ADM)return;ADM.actLoading=1;const r=await acct({action:'admin_active',token:S.tok});if(!ADM)return;ADM.actLoading=0;ADM.act=r&&r.ok?r:{error:r&&r.message||'Gagal memuat'};if(S.mePage==='admin')render()}
+function admActH(){const a=ADM.act;let o=`<div class="grp">PENGGUNA AKTIF <button class="lnk" data-admact style="float:right;font-size:12px">${ADM.actLoading?'Memuat…':'Muat ulang'}</button></div>`;
+ if(!a)return o+`<div class="glass actc"><p class="sub" style="margin:0">Memuat…</p></div>`;
+ if(a.error)return o+`<div class="glass actc"><p class="sub" style="margin:0">${esc(a.error)}</p></div>`;
+ const n=a.now,w=a.week||[],mx=Math.max(1,...w.map(x=>x.users+x.guest)),dn=d=>{const s=String(d);return s.slice(6,8)+'/'+s.slice(4,6)};
+ o+=`<div class="glass actc"><div class="acth"><span class="dot"></span><b>${n.total}</b><span>online sekarang</span></div><div class="actg"><div><b>${n.login}</b><small>Login</small></div><div><b>${n.guest}</b><small>Tamu</small></div><div><b>${n.android}</b><small>Android</small></div><div><b>${n.pc}</b><small>PC</small></div></div>`;
+ if(n.users.length)o+=`<div class="actu">${n.users.map(u=>`<button class="chip" data-uprof="${esc(u.uid)}">${u.p==='pc'?'💻':'📱'} ${esc(u.name)}</button>`).join('')}</div>`;
+ if(w.length){const t=w[w.length-1];o+=`<p class="sub" style="font-size:12.5px;margin:12px 0 6px">Hari ini: <b>${t.users}</b> pengguna login • <b>${t.guest}</b> perangkat tamu</p><div class="bars actb">${w.map(x=>`<div title="${dn(x.day)}: ${x.users} login, ${x.guest} tamu"><i class="a" style="height:${Math.round(x.users/mx*100)}%"></i><i class="g" style="height:${Math.round(x.guest/mx*100)}%"></i><span>${dn(x.day)}</span></div>`).join('')}</div><p class="sub" style="font-size:11.5px;margin:6px 0 0"><i class="lg a"></i> Login <i class="lg g"></i> Tamu • 7 hari terakhir</p>`}
+ return o+`<p class="sub" style="font-size:11.5px;margin:8px 0 0">Online = membuka Fayles dalam ±10 menit terakhir. Tamu dihitung per perangkat (ID acak, tanpa data pribadi).</p></div>`}
 function vAdmin(){let o=subHead('Dashboard Fayles');
  if(!ADM){loadAdmin();ADM={loading:true}}
  if(ADM.loading)return o+`<div style="margin-top:14px">${skRows(6)}</div>`;
  if(ADM.error)return o+`<div class="empty"><b>Dashboard belum bisa dibuka</b>${esc(ADM.error)}${/dikenal/.test(ADM.error)?'<br>Server akun perlu diperbarui ke versi terbaru.':''}<br><button class="btn g" data-admreload style="margin-top:12px">Coba lagi</button></div>`;
+ o+=admActH();
  const st=ADM.stats,q=admQ.toLowerCase(),list=ADM.users.filter(u=>!q||(u.name+' '+u.email).toLowerCase().includes(q)).sort((a,b)=>b.last-a.last);
  o+=`<div class="grp">RINGKASAN</div><div class="adst"><div class="glass"><b>${st.total}</b><span>Total pengguna</span></div><div class="glass"><b>${st.today}</b><span>Aktif hari ini</span></div><div class="glass"><b>${st.newWeek}</b><span>Baru 7 hari</span></div><div class="glass"><b>${ADM.users.filter(u=>u.badges.includes('verified')).length}</b><span>Centang biru</span></div><div class="glass"><b>${st.messages||0}</b><span>Pesan chat</span></div><div class="glass"><b>${st.follows||0}</b><span>Hubungan ikuti</span></div><div class="glass"><b>${st.priv||0}</b><span>Akun privat</span></div><div class="glass"><b>${st.banned||0}</b><span>Diblokir</span></div></div>`;
  if(st.daily&&st.daily.length){const mx=Math.max(1,...st.daily.map(x=>Math.max(x.joined,x.active)));o+=`<div class="grp">14 HARI TERAKHIR</div><div class="glass chartb"><div class="bars">${st.daily.map(x=>`<div title="${esc(x.day)}: ${x.joined} daftar, ${x.active} aktif"><i class="a" style="height:${Math.round(x.active/mx*100)}%"></i><i class="j" style="height:${Math.round(x.joined/mx*100)}%"></i><span>${esc(x.day)}</span></div>`).join('')}</div><p class="sub" style="font-size:12px;margin:8px 2px 0"><b class="lg a"></b> terakhir aktif &nbsp; <b class="lg j"></b> pendaftar baru</p></div>`}
@@ -2102,6 +2125,7 @@ https://github.com/affanndi/fayles/releases/latest`;if(NB)FaylesNative.share(t);
  if('privtog' in d){setPrivacy('priv',!S.user.priv);return}
  if('nptog' in d){setPrivacy('shareNp',S.user.shareNp===false);return}
  if(d.admfeat){const u=ADM.users.find(x=>x.email===d.admfeat);if(!u)return;const on=!u.featured;acct({action:'admin_feature',token:S.tok,email:u.email,on}).then(r=>{if(r&&r.ok){u.featured=on;toast(on?u.name+' direkomendasikan ke semua pengguna':'Rekomendasi dihapus');admUserSheet(u.email)}else toast(r&&r.message||'Gagal')});return}
+ if('admact' in d){loadActive();render();return}
  if('admlive' in d){acct({action:'admin_live',token:S.tok}).then(r=>{if(r&&r.ok){ADM.live=r;render()}else toast(r&&r.message||'Gagal')});return}
  if('admreport' in d){g.disabled=true;acct({action:'admin_report',token:S.tok}).then(r=>{g.disabled=false;toast(r&&r.ok?'Laporan Excel dikirim ke email pemilik':(r&&r.message||'Gagal'))});return}
  if(d.admnophoto){acct({action:'admin_edit',token:S.tok,email:d.admnophoto,removePhoto:true}).then(r=>{if(r&&r.ok){const u=ADM.users.find(x=>x.email===d.admnophoto);if(u)u.hasPhoto=false;toast('Foto dihapus');admUserSheet(d.admnophoto)}else toast(r&&r.message||'Gagal')});return}
