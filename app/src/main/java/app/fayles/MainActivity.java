@@ -75,6 +75,8 @@ public class MainActivity extends Activity {
     protected void onCreate(Bundle state) {
         super.onCreate(state);
         current = new WeakReference<>(this);
+        Notifier.schedule(getApplicationContext());
+        takeIntent(getIntent());
         SharedPreferences sp = getSharedPreferences("fayles_ui", MODE_PRIVATE);
         dark = sp.getBoolean("dark", true);
 
@@ -403,7 +405,28 @@ public class MainActivity extends Activity {
     @Override
     protected void onResume() {
         super.onResume();
+        Notifier.appVisible = true;
         toUi("faylesResume", "true");
+        if (pendingOpen != null) { toUi("faylesOpen", JSONObject.quote(pendingOpen)); }
+    }
+
+    @Override
+    protected void onPause() {
+        Notifier.appVisible = false;
+        super.onPause();
+    }
+
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        takeIntent(intent);
+        if (pendingOpen != null) toUi("faylesOpen", JSONObject.quote(pendingOpen));
+    }
+
+    static volatile String pendingOpen;
+    private void takeIntent(Intent i) {
+        String o = i == null ? null : i.getStringExtra("open");
+        if (o != null && !o.isEmpty()) { pendingOpen = o; i.removeExtra("open"); }
     }
 
     @Override
@@ -535,6 +558,7 @@ public class MainActivity extends Activity {
             } catch (Exception ignored) { }
         }
         @JavascriptInterface public void setSpeed(float s) { main.post(() -> { if (controller != null) controller.setPlaybackSpeed(Math.max(0.5f, Math.min(2f, s))); }); }
+        @JavascriptInterface public String takeOpen() { String o = pendingOpen; pendingOpen = null; return o; }
         @JavascriptInterface public void scanQr() {
             main.post(() -> {
                 try {

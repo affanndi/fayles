@@ -55,6 +55,7 @@ public class PlaybackService extends MediaSessionService {
     static final Map<String, long[]> listen = new HashMap<>(); // id -> {ms, plays}
     static final long[] hours = new long[24];
     private static String countedFor = null;
+    private static long lastNotifCheck = 0;
     private static long itemMs = 0;
 
     @Override
@@ -356,6 +357,13 @@ public class PlaybackService extends MediaSessionService {
                     if (itemMs >= 30000 && !cur.mediaId.equals(countedFor)) { countedFor = cur.mediaId; r[1]++; }
                 }
                 MainActivity.pushState();
+                // Selama musik diputar, cek pesan & notifikasi tiap 1 menit (lebih cepat dari WorkManager).
+                long nowMs = System.currentTimeMillis();
+                if (player.isPlaying() && !Notifier.appVisible && nowMs - lastNotifCheck > 60_000) {
+                    lastNotifCheck = nowMs;
+                    final android.content.Context ctx = getApplicationContext();
+                    bg.execute(() -> Notifier.check(ctx));
+                }
             }
             h.postDelayed(this, 500);
         }

@@ -66,7 +66,7 @@ function rateOk_(name, max) {
 
 function json_(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
 
-const NOLOCK = ['social', 'user_search', 'user_profile', 'chat_list', 'chat_get', 'chat_send', 'np_set', 'photos', 'notifs'];
+const NOLOCK = ['social', 'user_search', 'user_profile', 'chat_list', 'chat_get', 'chat_send', 'np_set', 'photos', 'notifs', 'inbox'];
 
 function handle_(b) {
   switch (b.action) {
@@ -81,8 +81,8 @@ function handle_(b) {
     case 'profile': return profile_(b);
     case 'admin_users': case 'admin_badge': case 'admin_announce': case 'admin_mail': return admin_(b);
     case 'social': case 'user_search': case 'user_profile': case 'follow': case 'privacy': case 'np_set':
-    case 'chat_list': case 'chat_get': case 'chat_send': case 'photos': case 'notifs': case 'friend_req': case 'req_answer': return social_(b);
-    case 'admin_ban': case 'admin_official': case 'admin_feature': case 'admin_live': case 'admin_broadcast': case 'admin_edit': case 'admin_delete': case 'admin_report': return admin_(b);
+    case 'chat_list': case 'chat_get': case 'chat_send': case 'photos': case 'notifs': case 'friend_req': case 'req_answer': case 'inbox': return social_(b);
+    case 'admin_ban': case 'admin_official': case 'admin_feature': case 'admin_live': case 'admin_broadcast': case 'admin_edit': case 'admin_delete': case 'admin_report': case 'admin_push': return admin_(b);
     case 'room_create': return roomCreate_(b);
     case 'room_msg': return roomMsg_(b);
     case 'room_set': return roomSet_(b);
@@ -321,6 +321,16 @@ function admin_(b) {
     if (id) { const f = follows_(), fv = f.getDataRange().getValues(); for (let i = fv.length - 1; i >= 1; i--) if (fv[i][0] === id || fv[i][1] === id) f.deleteRow(i + 1); }
     return { ok: true };
   }
+  if (b.action === 'admin_push') {
+    // Notifikasi kustom: muncul sebagai notifikasi sistem di HP semua pengguna.
+    const title = String(b.title || '').trim().slice(0, 80), body = String(b.body || '').trim().slice(0, 300);
+    if (!title || !body) return { ok: false, message: 'Isi judul dan pesan notifikasi.' };
+    const props = PropertiesService.getScriptProperties();
+    let list = []; try { list = JSON.parse(props.getProperty('NOTICES') || '[]'); } catch (e) { }
+    list.push({ id: Utilities.getUuid().slice(0, 8), title: title, body: body, link: /^https:\/\//.test(String(b.link || '')) ? String(b.link).slice(0, 300) : '', at: Date.now() });
+    props.setProperty('NOTICES', JSON.stringify(list.slice(-20)));
+    return { ok: true };
+  }
   if (b.action === 'admin_report') { kirimLaporanExcel(); return { ok: true }; }
   if (b.action === 'admin_feature') {
     // Akun pilihan: dipromosikan di tab Teman semua pengguna supaya mendapat pengikut sungguhan.
@@ -553,6 +563,27 @@ function social_(b) {
         notify_(from, kind === 'friend' ? 'friend_ok' : 'follow_ok', me);
       }
       return { ok: true };
+    }
+    case 'inbox': {
+      // Dipanggil HP di latar belakang: pesan baru, notifikasi sosial, dan notifikasi dari pengelola.
+      const since = Number(b.since || 0), users = allUsers_(), byId = {};
+      users.forEach(u => { if (u.v[12]) byId[String(u.v[12])] = u; });
+      const mv = msgs_().getDataRange().getValues(), msgs = [];
+      let unread = 0;
+      for (let i = 1; i < mv.length; i++) {
+        const r = mv[i];
+        if (r[3] !== me || r[6]) continue;
+        unread++;
+        if (Number(r[1]) <= since) continue;
+        const u = byId[String(r[2])];
+        let text = String(r[5]);
+        if (r[4] === 'song') { try { text = '🎵 ' + JSON.parse(r[5]).title; } catch (e) { text = '🎵 Lagu'; } }
+        msgs.push({ at: Number(r[1]), from: String(r[2]), name: u ? u.v[1] : 'Teman', text: text.slice(0, 200) });
+      }
+      const nv = notifs_().getDataRange().getValues(), soc = [];
+      for (let i = 1; i < nv.length; i++) { const r = nv[i]; if (r[0] === me && !r[5] && Number(r[1]) > since) { const u = byId[String(r[3])]; soc.push({ at: Number(r[1]), kind: r[2], from: String(r[3]), name: u ? u.v[1] : 'Seseorang' }); } }
+      let notices = []; try { notices = JSON.parse(PropertiesService.getScriptProperties().getProperty('NOTICES') || '[]').filter(n => n.at > since); } catch (e) { }
+      return { ok: true, now: Date.now() + 10, unread: unread, msgs: msgs.slice(-8), social: soc.slice(-8), notices: notices };
     }
     case 'notifs': {
       const users = allUsers_(), byId = {};
