@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 # Membangun Fayles PC (Windows) di GitHub Actions: jar → jpackage (installer .exe + versi portable .zip).
+# Hasilnya dirilis dengan tag pc-v1.N (tidak menggeser rilis APK sebagai "terbaru").
 set -euo pipefail
 
 VER="1.${FAYLES_BUILD:-1}"
