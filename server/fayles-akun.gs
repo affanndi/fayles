@@ -608,15 +608,17 @@ function social_(b) {
     case 'chat_get': {
       const peer = String(b.uid || ''), key = pairKey_(me, peer), since = Number(b.since || 0), sh = msgs_();
       const v = sh.getDataRange().getValues(), out = [], toRead = [];
+      let readUpTo = 0; // pesan dariku yang sudah dibaca dia (untuk centang biru)
       for (let i = 1; i < v.length; i++) {
         const row = v[i];
         if (row[0] !== key) continue;
         if (row[3] === me && !row[6]) toRead.push('G' + (i + 1));
+        if (row[2] === me && row[6] && Number(row[1]) > readUpTo) readUpTo = Number(row[1]);
         if (Number(row[1]) > since) out.push({ at: Number(row[1]), from: String(row[2]), kind: row[4], body: row[5], read: !!row[6] || row[3] === me });
       }
       if (toRead.length) sh.getRangeList(toRead).setValue(1); // tandai sudah dibaca
       const u = allUsers_().find(z => String(z.v[12]) === peer);
-      return { ok: true, msgs: out.slice(-300), peer: u ? pub_(u, me, { np: npOf_(u), following: myFollowing.indexOf(peer) >= 0 }) : null };
+      return { ok: true, msgs: out.slice(-300), readUpTo: readUpTo, peer: u ? pub_(u, me, { np: npOf_(u), following: myFollowing.indexOf(peer) >= 0 }) : null };
     }
     case 'chat_send': {
       const peer = String(b.uid || '');

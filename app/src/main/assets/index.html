@@ -473,6 +473,7 @@ body.inchat .tabs,body.inchat .mini{display:none!important}
 .lg{display:inline-block;width:10px;height:10px;border-radius:3px;vertical-align:-1px}
 .lnk{color:var(--acc);font-weight:700;text-decoration:underline;font-size:inherit}
 .lbl{display:block;font-size:12px;letter-spacing:.05em;color:var(--mute);margin:12px 4px 6px;text-transform:uppercase}
+.tk{font-style:normal;font-weight:800;letter-spacing:-2px;opacity:.85}.tk.rd{color:#4fc3ff;opacity:1}.bub.me .tk.rd{color:#7dd8ff}
 .chlog{margin:0 4px 14px;padding-left:18px;color:var(--mute);font-size:14px;line-height:1.6}
 .toast{position:fixed;left:50%;top:14px;transform:translate(-50%,-20px);opacity:0;z-index:95;padding:10px 18px;border-radius:999px;font-size:14px;transition:.3s;pointer-events:none;max-width:calc(100% - 32px);text-align:center}
 .toast.show{opacity:1;transform:translate(-50%,0)}
@@ -984,15 +985,17 @@ function closeChat(){S.chat=null;clearInterval(chatT);render();socRefresh(true)}
 async function chatPoll(first){const C=S.chat;if(!C||chatBusy)return;chatBusy=true;const r=await acct({action:'chat_get',token:S.tok,uid:C.uid,since:C.since});chatBusy=false;
  if(S.chat!==C)return;if(!r||!r.ok){if(first){C.loading=false;C.error=r&&r.message||'Gagal memuat';render()}return}
  C.loading=false;if(r.peer)C.peer=r.peer;
- const fresh=r.msgs.filter(m=>m.at>C.since);if(!fresh.length&&!first){updChatHead();return}
+ const rc=(r.readUpTo||0)!==(C.readUpTo||0);C.readUpTo=r.readUpTo||0;
+ const fresh=r.msgs.filter(m=>m.at>C.since);if(!fresh.length&&!first){if(rc){const p=wide()?$('.cr'):null,st=p?p.scrollTop:scrollY;render();if(p){const q=$('.cr');if(q)q.scrollTop=st}else window.scrollTo(0,st)}return}
  C.msgs=[...C.msgs.filter(m=>m.at),...fresh];C.since=Math.max(C.since,...C.msgs.map(m=>m.at));
  const pane=wide()?$('.cr'):null,atBottom=pane?pane.scrollHeight-pane.scrollTop-pane.clientHeight<80:innerHeight+scrollY>=document.body.scrollHeight-80;render();if(first||atBottom)setTimeout(chatBottom,30);
  if(S.chats){const c=S.chats.find(x=>x.uid===C.uid);if(c)c.unread=0}}
 function updChatHead(){}
 function chatBottom(){const p=wide()?$('.cr'):null;if(p)p.scrollTop=p.scrollHeight;else window.scrollTo(0,document.body.scrollHeight)}
 function bubH(m,me){const t=new Date(m.at||Date.now()),tm=t.toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'});
- if(m.kind==='song'){let so={};try{so=typeof m.body==='string'?JSON.parse(m.body):m.body}catch{}return `<div class="bub song ${m.from===me?'me':''}"><button class="sc" data-chatsong='${esc(JSON.stringify(so))}'><img src="${esc(img(so))}" alt=""><span><small>🎵 ${m.from===me?'Kamu membagikan':'Membagikan'} lagu</small><b>${esc(so.title)}</b><small>${esc(so.artist)}</small></span><i class="pl">${svg('play')}</i></button><time>${tm}</time></div>`}
- return `<div class="bub ${m.from===me?'me':''}">${esc(m.body)}<time>${tm}${m.from===me&&m.at?' ✓':''}</time></div>`}
+ if(m.kind==='song'){let so={};try{so=typeof m.body==='string'?JSON.parse(m.body):m.body}catch{}return `<div class="bub song ${m.from===me?'me':''}"><button class="sc" data-chatsong='${esc(JSON.stringify(so))}'><img src="${esc(img(so))}" alt=""><span><small>🎵 ${m.from===me?'Kamu membagikan':'Membagikan'} lagu</small><b>${esc(so.title)}</b><small>${esc(so.artist)}</small></span><i class="pl">${svg('play')}</i></button><time>${tm}${rcpt(m,me)}</time></div>`}
+ return `<div class="bub ${m.from===me?'me':''}">${esc(m.body)}<time>${tm}${rcpt(m,me)}</time></div>`}
+function rcpt(m,me){if(m.from!==me)return'';if(!m.at)return' <i class="tk">🕓</i>';const rd=S.chat&&m.at<=(S.chat.readUpTo||0);return ` <i class="tk ${rd?'rd':''}" title="${rd?'Dibaca':'Terkirim'}">${rd?'✓✓':'✓'}</i>`}
 function vChat(){const C=S.chat,p=C.peer||{name:'…',uid:C.uid},me=S.soc&&S.soc.me;
  let o=`<div class="chd glass"><button class="ib" data-closechat aria-label="Kembali">${svg('back')}</button><span role="button" data-uprof="${esc(C.uid)}" style="display:flex;gap:10px;align-items:center;flex:1;min-width:0">${avU(p,'avs')}<span style="min-width:0"><b>${nameH(p)}</b><small>${p.np?'🎧 '+esc(p.np.title)+' • '+esc(p.np.artist):'Ketuk untuk lihat profil'}</small></span></span></div>`;
  if(C.loading)return o+`<div style="padding:20px">${skRows(4)}</div>`;
