@@ -123,6 +123,7 @@ final class Notifier {
                     case "follow_ok": what = "menerima permintaan mengikutimu"; break;
                     case "friend_req": what = "mengirim permintaan pertemanan"; break;
                     case "friend_ok": what = "menerima permintaan pertemananmu 🎉"; break;
+                    case "react": what = "menanggapi pesanmu"; break;
                     default: what = "ada kabar baru";
                 }
                 post(c, CH_SOCIAL, (int) (n.optLong("at") % Integer.MAX_VALUE), n.optString("name"), n.optString("name") + " " + what, "notif", null);

@@ -474,6 +474,14 @@ body.inchat .tabs,body.inchat .mini{display:none!important}
 .lnk{color:var(--acc);font-weight:700;text-decoration:underline;font-size:inherit}
 .lbl{display:block;font-size:12px;letter-spacing:.05em;color:var(--mute);margin:12px 4px 6px;text-transform:uppercase}
 .tk{font-style:normal;font-weight:800;letter-spacing:-2px;opacity:.85}.tk.rd{color:#4fc3ff;opacity:1}.bub.me .tk.rd{color:#7dd8ff}
+.bw{display:flex;flex-direction:column;align-items:flex-start;max-width:100%;transition:transform .15s;-webkit-user-select:none;user-select:none}.bw.me{align-items:flex-end}.bw .bub{max-width:80%;-webkit-user-select:text;user-select:text}
+.bw.flash .bub{box-shadow:0 0 0 3px var(--acc)}
+.rq{border-left:3px solid currentColor;padding:4px 8px;margin:0 0 6px;border-radius:8px;background:rgba(127,127,127,.16);font-size:13px;opacity:.9;max-height:56px;overflow:hidden;cursor:pointer}.rq b{display:block;font-size:11.5px}
+.rxs{display:flex;gap:4px;margin:-6px 8px 2px;position:relative;z-index:1}.rxs button{font-size:13px;padding:2px 7px;border-radius:99px;background:var(--bg);border:1px solid var(--line);box-shadow:0 2px 6px rgba(0,0,0,.08)}.rxs button.on{border-color:var(--acc)}
+.rxpick{display:flex;justify-content:space-between;gap:6px;margin:4px 0 12px}.rxpick button{flex:1;height:52px;border-radius:16px;background:var(--t1);font-size:26px;transition:transform .15s}.rxpick button.on{background:var(--acc)}.rxpick button:active{transform:scale(1.2)}
+.rbar{position:absolute;left:8px;right:8px;bottom:calc(100% + 6px);display:flex;align-items:center;gap:8px;padding:8px 8px 8px 12px;border-radius:16px;background:var(--bg);border:1px solid var(--line);box-shadow:var(--sh);font-size:13px}.rbar[hidden]{display:none}
+.rbar span{flex:1;min-width:0;border-left:3px solid var(--acc);padding-left:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.rbar b{display:block;font-size:12px;color:var(--acc)}
+.cwrap .cr .ccomp{position:sticky}.ccomp{position:fixed}
 .chlog{margin:0 4px 14px;padding-left:18px;color:var(--mute);font-size:14px;line-height:1.6}
 .toast{position:fixed;left:50%;top:14px;transform:translate(-50%,-20px);opacity:0;z-index:95;padding:10px 18px;border-radius:999px;font-size:14px;transition:.3s;pointer-events:none;max-width:calc(100% - 32px);text-align:center}
 .toast.show{opacity:1;transform:translate(-50%,0)}
@@ -952,7 +960,7 @@ function socChatH(){let o=`<div class="pad" style="margin:4px 0 10px"><button cl
  if(S.chats==null){socRefresh();return o+skRows(4)}
  if(!S.chats.length)return o+`<div class="empty"><b>Belum ada obrolan</b>Ketuk <b>Pesan baru</b>, atau buka profil teman lalu <b>Kirim pesan</b>. Pesan tersimpan permanen.</div>`;
  return o+`<div class="menu glass">${S.chats.map(c=>`<button class="crow ${c.unread?'un':''} ${S.chat&&S.chat.uid===c.uid?'sel':''}" data-chat="${esc(c.uid)}">${avU(c,'avs')}<span><b>${nameH(c)}</b><small>${c.last.from===S.soc.me?'Kamu: ':''}${esc(c.last.text)}</small></span><span class="meta">${agoS(c.last.at)}${c.unread?`<i class="ub">${c.unread}</i>`:''}</span></button>`).join('')}</div>`}
-const NTXT={follow:'mulai mengikutimu',follow_req:'ingin mengikutimu',follow_ok:'menerima permintaan mengikutimu',friend_req:'mengirim permintaan pertemanan',friend_ok:'menerima permintaan pertemananmu 🎉'};
+const NTXT={follow:'mulai mengikutimu',follow_req:'ingin mengikutimu',follow_ok:'menerima permintaan mengikutimu',friend_req:'mengirim permintaan pertemanan',friend_ok:'menerima permintaan pertemananmu 🎉',react:'menanggapi pesanmu'};
 function socNotifH(){if(!S.notifs){loadNotifs();return skRows(5)}
  const N=S.notifs;let o='';
  if(N.requests.length)o+=`<h2>Permintaan (${N.requests.length})</h2><div class="menu glass">${N.requests.map(r=>`<div class="crow">${avU(r.user,'avs')}<span role="button" data-uprof="${esc(r.user.uid)}"><b>${nameH(r.user)}</b><small>${r.kind==='friend'?'Ingin berteman denganmu':'Ingin mengikutimu'} • ${agoS(r.at)}</small></span><span style="display:flex;gap:6px;flex:none"><button class="btn w" data-reqok="${esc(r.user.uid)}" data-kind="${r.kind}" style="min-height:36px;padding:6px 12px">Terima</button><button class="btn g" data-reqno="${esc(r.user.uid)}" data-kind="${r.kind}" style="min-height:36px;padding:6px 12px">Tolak</button></span></div>`).join('')}</div>`;
@@ -995,16 +1003,28 @@ function closeChat(){S.chat=null;clearInterval(chatT);render();socRefresh(true)}
 async function chatPoll(first){const C=S.chat;if(!C||chatBusy)return;chatBusy=true;const r=await acct({action:'chat_get',token:S.tok,uid:C.uid,since:C.since});chatBusy=false;
  if(S.chat!==C)return;if(!r||!r.ok){if(first){C.loading=false;C.error=r&&r.message||'Gagal memuat';render()}return}
  C.loading=false;if(r.peer)C.peer=r.peer;
- const rc=(r.readUpTo||0)!==(C.readUpTo||0);C.readUpTo=r.readUpTo||0;
+ let rc=(r.readUpTo||0)!==(C.readUpTo||0);C.readUpTo=r.readUpTo||0;
+ if(r.rx){C.msgs.forEach(m=>{if(!m.at)return;const nx=r.rx[m.at]||null;if(JSON.stringify(nx)!==JSON.stringify(m.rx||null)){m.rx=nx;rc=true}})}
  const fresh=r.msgs.filter(m=>m.at>C.since);if(!fresh.length&&!first){if(rc){const p=wide()?$('.cr'):null,st=p?p.scrollTop:scrollY;render();if(p){const q=$('.cr');if(q)q.scrollTop=st}else window.scrollTo(0,st)}return}
  C.msgs=[...C.msgs.filter(m=>m.at),...fresh];C.since=Math.max(C.since,...C.msgs.map(m=>m.at));
  const pane=wide()?$('.cr'):null,atBottom=pane?pane.scrollHeight-pane.scrollTop-pane.clientHeight<80:innerHeight+scrollY>=document.body.scrollHeight-80;render();if(first||atBottom)setTimeout(chatBottom,30);
  if(S.chats){const c=S.chats.find(x=>x.uid===C.uid);if(c)c.unread=0}}
 function updChatHead(){}
 function chatBottom(){const p=wide()?$('.cr'):null;if(p)p.scrollTop=p.scrollHeight;else window.scrollTo(0,document.body.scrollHeight)}
-function bubH(m,me){const t=new Date(m.at||Date.now()),tm=t.toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'});
- if(m.kind==='song'){let so={};try{so=typeof m.body==='string'?JSON.parse(m.body):m.body}catch{}return `<div class="bub song ${m.from===me?'me':''}"><button class="sc" data-chatsong='${esc(JSON.stringify(so))}'><img src="${esc(img(so))}" alt=""><span><small>🎵 ${m.from===me?'Kamu membagikan':'Membagikan'} lagu</small><b>${esc(so.title)}</b><small>${esc(so.artist)}</small></span><i class="pl">${svg('play')}</i></button><time>${tm}${rcpt(m,me)}</time></div>`}
- return `<div class="bub ${m.from===me?'me':''}">${esc(m.body)}<time>${tm}${rcpt(m,me)}</time></div>`}
+const RX_EMO=['❤️','😂','😮','😢','🔥','👍'];
+function rqH(rp,me){if(!rp)return'';const who=rp.from===me?'Kamu':(S.chat&&S.chat.peer&&S.chat.peer.name)||'Dia';return `<div class="rq" data-jump="${rp.at}"><b>${esc(who)}</b>${esc(rp.text)}</div>`}
+function rxH(m,me){const rx=m.rx;if(!rx)return'';const cnt={};Object.values(rx).forEach(e=>cnt[e]=(cnt[e]||0)+1);const mine=rx[me];return `<div class="rxs">${Object.entries(cnt).map(([e,n])=>`<button class="${mine===e?'on':''}" data-rx="${m.at}" data-emo="${mine===e?'':e}">${e}${n>1?' '+n:''}</button>`).join('')}</div>`}
+function bubH(m,me){const t=new Date(m.at||Date.now()),tm=t.toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'}),mine=m.from===me;
+ if(m.kind==='song'){let so={};try{so=typeof m.body==='string'?JSON.parse(m.body):m.body}catch{}return `<div class="bw ${mine?'me':''}" data-msg="${m.at||''}"><div class="bub song ${mine?'me':''}">${rqH(m.reply,me)}<button class="sc" data-chatsong='${esc(JSON.stringify(so))}'><img src="${esc(img(so))}" alt=""><span><small>🎵 ${mine?'Kamu membagikan':'Membagikan'} lagu</small><b>${esc(so.title)}</b><small>${esc(so.artist)}</small></span><i class="pl">${svg('play')}</i></button><time>${tm}${rcpt(m,me)}</time></div>${rxH(m,me)}</div>`}
+ return `<div class="bw ${mine?'me':''}" data-msg="${m.at||''}"><div class="bub ${mine?'me':''}">${rqH(m.reply,me)}${esc(m.body)}<time>${tm}${rcpt(m,me)}</time></div>${rxH(m,me)}</div>`}
+function msgText(m){if(m.kind==='song'){try{const so=typeof m.body==='string'?JSON.parse(m.body):m.body;return '🎵 '+so.title}catch{return '🎵 Lagu'}}return String(m.body||'')}
+function msgMenu(at){const C=S.chat;if(!C)return;const m=C.msgs.find(x=>String(x.at)===String(at));if(!m||!m.at)return;const me=S.soc&&S.soc.me,mine=m.rx&&m.rx[me];
+ openSheet(`<h4>Pesan</h4><div class="rxpick">${RX_EMO.map(e=>`<button class="${mine===e?'on':''}" data-rx="${m.at}" data-emo="${mine===e?'':e}">${e}</button>`).join('')}</div><div class="menu glass"><button class="mi" data-reply="${m.at}"><span class="ic">↩️</span><span>Balas</span></button>${m.kind!=='song'?`<button class="mi" data-copymsg="${m.at}"><span class="ic">📋</span><span>Salin teks</span></button>`:''}</div>`)}
+function setReply(at){const C=S.chat;const m=C&&C.msgs.find(x=>String(x.at)===String(at));if(!m)return;C.reply={at:m.at,from:m.from,text:msgText(m).slice(0,140)};closeSheet();updReplyBar();$('#chatin')?.focus()}
+function updReplyBar(){const box=$('#rbar');if(!box)return;const C=S.chat,rp=C&&C.reply;if(!rp){box.innerHTML='';box.hidden=true;return}box.hidden=false;const me=S.soc&&S.soc.me;box.innerHTML=`<span><b>Membalas ${rp.from===me?'dirimu':esc((C.peer&&C.peer.name)||'dia')}</b>${esc(rp.text)}</span><button type="button" class="ib" data-noreply aria-label="Batal balas">${svg('plus').replace('<svg','<svg style="transform:rotate(45deg)"')}</button>`}
+async function doReact(at,emo){const C=S.chat;if(!C)return;const m=C.msgs.find(x=>String(x.at)===String(at));if(!m)return;const me=S.soc&&S.soc.me;const rx={...(m.rx||{})};if(emo)rx[me]=emo;else delete rx[me];m.rx=Object.keys(rx).length?rx:null;closeSheet();keepScroll(render);
+ const r=await acct({action:'chat_react',token:S.tok,uid:C.uid,at:m.at,emo});if(!r||!r.ok)toast(r&&r.message||'Gagal memberi reaksi')}
+function keepScroll(fn){const p=wide()?$('.cr'):null,st=p?p.scrollTop:scrollY;fn();if(p){const q=$('.cr');if(q)q.scrollTop=st}else window.scrollTo(0,st)}
 function rcpt(m,me){if(m.from!==me)return'';if(!m.at)return' <i class="tk">🕓</i>';const rd=S.chat&&m.at<=(S.chat.readUpTo||0);return ` <i class="tk ${rd?'rd':''}" title="${rd?'Dibaca':'Terkirim'}">${rd?'✓✓':'✓'}</i>`}
 function vChat(){const C=S.chat,p=C.peer||{name:'…',uid:C.uid},me=S.soc&&S.soc.me;
  let o=`<div class="chd glass"><button class="ib" data-closechat aria-label="Kembali">${svg('back')}</button><span role="button" data-uprof="${esc(C.uid)}" style="display:flex;gap:10px;align-items:center;flex:1;min-width:0">${avU(p,'avs')}<span style="min-width:0"><b>${nameH(p)}</b><small>${p.np?'🎧 '+esc(p.np.title)+' • '+esc(p.np.artist):'Ketuk untuk lihat profil'}</small></span></span></div>`;
@@ -1013,9 +1033,9 @@ function vChat(){const C=S.chat,p=C.peer||{name:'…',uid:C.uid},me=S.soc&&S.soc
  let day='';o+=`<div class="cmsgs" id="cmsgs">`;
  if(!C.msgs.length)o+=`<p class="note" style="text-align:center">Mulai obrolan dengan ${esc(p.name||'temanmu')} 👋<br>Ketuk ♪ untuk berbagi lagu yang sedang kamu putar.</p>`;
  C.msgs.forEach(m=>{const d=new Date(m.at||Date.now()).toLocaleDateString('id-ID',{weekday:'long',day:'numeric',month:'long'});if(d!==day){day=d;o+=`<div class="cday">${d}</div>`}o+=bubH(m,me)});
- o+=`</div><form id="chatf" class="ccomp glass"><button type="button" class="ib" data-chatshare aria-label="Bagikan lagu yang sedang diputar">${svg('note')}</button><textarea id="chatin" rows="1" maxlength="1000" placeholder="Tulis pesan…" aria-label="Pesan"></textarea><button class="ib snd" aria-label="Kirim">${svg('send')}</button></form>`;
+ o+=`</div><form id="chatf" class="ccomp glass"><div class="rbar" id="rbar" hidden></div><button type="button" class="ib" data-chatshare aria-label="Bagikan lagu yang sedang diputar">${svg('note')}</button><textarea id="chatin" rows="1" maxlength="1000" placeholder="Tulis pesan…" aria-label="Pesan"></textarea><button class="ib snd" aria-label="Kirim">${svg('send')}</button></form>`;
  return o}
-async function chatSend(body){const C=S.chat;if(!C)return;const me=S.soc&&S.soc.me;const tmp={at:0,from:me,kind:body.song?'song':'text',body:body.song||body.text};C.msgs.push(tmp);render();chatBottom();setTimeout(()=>$('#chatin')?.focus(),30);
+async function chatSend(body){const C=S.chat;if(!C)return;const me=S.soc&&S.soc.me;const tmp={at:0,from:me,kind:body.song?'song':'text',body:body.song||body.text,reply:body.reply||null};C.msgs.push(tmp);render();chatBottom();setTimeout(()=>$('#chatin')?.focus(),30);
  const r=await acct({action:'chat_send',token:S.tok,uid:C.uid,...body});
  if(!r||!r.ok){C.msgs=C.msgs.filter(m=>m!==tmp);render();toast(r&&r.message||'Pesan gagal terkirim');if(body.text){const i=$('#chatin');if(i)i.value=body.text}return}
  chatPoll()}
@@ -1086,7 +1106,7 @@ function render(){
  for(const k in L)delete L[k];for(const k in C)delete C[k];
  document.body.classList.toggle('inchat',!!S.chat&&S.tab==='soc'&&!wide());document.body.classList.toggle('inchatw',!!S.chat&&S.tab==='soc'&&wide());
  $('#view').innerHTML=S.coll?vColl():S.tab==='home'?vHome():S.tab==='search'?vSearch():S.tab==='lib'?vLib():S.tab==='soc'?socView():vMe();
- tabBadge();
+ tabBadge();if(S.chat&&S.chat.reply)updReplyBar();
  $$('.tabs [data-tab]').forEach(b=>b.classList.toggle('on',b.dataset.tab===S.tab));
  movePill();markNow();hdrAv();const lp=$('#lysprev');if(lp)lysApply(lp);
 }
@@ -1530,7 +1550,7 @@ setInterval(()=>{const s=roomSync;if(!s||!S.room||S.room.role!=='guest'){roomSyn
 async function roomSend(body){const R=S.room;if(!R)return;const r=await acct({action:'room_msg',code:R.code,name:myName(),...body});if(!r.ok){toast(r.message||'Gagal mengirim');return}roomTick()}
 /* ---------- info, dukung, kecepatan ---------- */
 const WA_CH='https://whatsapp.com/channel/0029VbDzlnnDuMRoB9sGkR2l';
-const CHANGELOG=['Notifikasi di HP: pesan masuk, teman & pengikut, info dari Fayles, dan pembaruan aplikasi','Tab Teman: Aktivitas, Chat, Notifikasi, Teman + permintaan pertemanan','Centang biru tanda pesan sudah dibaca','Bagikan profil dengan kode/QR, scan QR teman','Kirim lagu: yang sedang diputar atau cari lagu lain','Tab Teman: ikuti teman, lihat lagu yang sedang mereka dengarkan','Chat pribadi yang tersimpan permanen + kirim lagu ke teman','Akun privat & sembunyikan lagu yang sedang diputar','Putar otomatis lebih pintar: tidak mengulang lagu awal, lagu serupa yang lebih beragam','Lirik layar penuh polos + pengaturan tampilan lirik (ukuran, huruf, rata, latar, warna)','Suara & equalizer: 9 mode suara, 15 preset EQ, EQ 5 band, penguat bass, surround 3D, penguat volume, gema ruangan, lewati hening','Putar bareng baru: daftar teman, obrolan, reaksi emoji, usul lagu ke host','Streak harian 🔥, lencana & centang biru','Profil langsung tersimpan','Bisa dipasang di Android 5.0 sampai terbaru','Fayles untuk PC (Windows)','Kenali lagu: dengarkan lagu di sekitarmu, Fayles tebak judulnya','Edit profil: foto, nama, dan bio','Halaman Akun lebih rapi: Aktivitas, Musik, Pengaturan','Tema awal terang + 9 pilihan warna aksen','Lirik layar penuh dengan kontrol pemutar','Putar bareng teman secara real-time','Recap tahunan','Beranda baru: sapaan, album & single terbaru, jelajahi suasana','Pengaturan, playlist, dan login tidak hilang lagi saat aplikasi ditutup','Kecepatan putar, dukung pengembang, info update'];
+const CHANGELOG=['Balas pesan (geser kanan / tekan lama) & reaksi emoji di chat','Notifikasi di HP: pesan masuk, teman & pengikut, info dari Fayles, dan pembaruan aplikasi','Tab Teman: Aktivitas, Chat, Notifikasi, Teman + permintaan pertemanan','Centang biru tanda pesan sudah dibaca','Bagikan profil dengan kode/QR, scan QR teman','Kirim lagu: yang sedang diputar atau cari lagu lain','Tab Teman: ikuti teman, lihat lagu yang sedang mereka dengarkan','Chat pribadi yang tersimpan permanen + kirim lagu ke teman','Akun privat & sembunyikan lagu yang sedang diputar','Putar otomatis lebih pintar: tidak mengulang lagu awal, lagu serupa yang lebih beragam','Lirik layar penuh polos + pengaturan tampilan lirik (ukuran, huruf, rata, latar, warna)','Suara & equalizer: 9 mode suara, 15 preset EQ, EQ 5 band, penguat bass, surround 3D, penguat volume, gema ruangan, lewati hening','Putar bareng baru: daftar teman, obrolan, reaksi emoji, usul lagu ke host','Streak harian 🔥, lencana & centang biru','Profil langsung tersimpan','Bisa dipasang di Android 5.0 sampai terbaru','Fayles untuk PC (Windows)','Kenali lagu: dengarkan lagu di sekitarmu, Fayles tebak judulnya','Edit profil: foto, nama, dan bio','Halaman Akun lebih rapi: Aktivitas, Musik, Pengaturan','Tema awal terang + 9 pilihan warna aksen','Lirik layar penuh dengan kontrol pemutar','Putar bareng teman secara real-time','Recap tahunan','Beranda baru: sapaan, album & single terbaru, jelajahi suasana','Pengaturan, playlist, dan login tidak hilang lagi saat aplikasi ditutup','Kecepatan putar, dukung pengembang, info update'];
 function infoSheet(){const v=NB&&FaylesNative.version?FaylesNative.version():'web';openSheet(`<h4>Info & update</h4><p class="sub">Fayles ${esc(v)} • dibuat oleh Affandi Ahnaf Bahtiar</p><b style="margin:0 4px">Apa yang baru</b><ul class="chlog">${CHANGELOG.map(x=>`<li>${esc(x)}</li>`).join('')}</ul><div class="bar" style="flex-direction:column;align-items:stretch"><a class="btn w" href="${WA_CH}" style="text-decoration:none">${svg('wa')} Gabung saluran WhatsApp Fayles</a><button class="btn g" data-chkupd>Cek pembaruan aplikasi</button><a class="btn g" href="https://github.com/affanndi/fayles/releases" style="text-decoration:none">💻 Unduh Fayles untuk PC (Windows)</a></div><p class="sub" style="font-size:12.5px;margin-top:12px">Info update, tips, dan pengumuman Fayles dibagikan lewat saluran WhatsApp.</p>`)}
 function supportSheet(){openSheet(`<h4>Dukung pengembang</h4><p class="sub">Fayles gratis dan tanpa iklan. Kalau kamu suka, traktir kopi untuk Affandi lewat QRIS di bawah. Bisa dibayar dengan m-banking atau e-wallet apa pun.</p><img class="qris" src="qris.jpg" alt="QRIS Affanstore untuk mendukung pengembang Fayles"><p class="sub" style="text-align:center;font-size:13px">Terima kasih banyak atas dukunganmu!</p>`)}
 function speedSheet(){openSheet(`<h4>Kecepatan putar</h4><div class="menu glass">${[0.75,1,1.25,1.5].map(v=>`<button class="mi" data-spd="${v}">${svg('clock')}<span>${String(v).replace('.',',')}×${v===1?' (normal)':''}</span>${S.speed===v?'<em>Aktif</em>':''}</button>`).join('')}</div>`)}
@@ -1548,7 +1568,7 @@ document.addEventListener('input',e=>{const t=e.target;if('lyssize' in t.dataset
  if(t.dataset.band!=null){const i=+t.dataset.band,v=+t.value;S.audio.bands[i]=v;S.audio.eq='Kustom';const b=$('#eqv'+i);if(b)b.textContent=(v>0?'+':'')+v;$$('[data-eqp]').forEach(c=>c.classList.toggle('on',c.dataset.eqp==='Kustom'));clearTimeout(t._t);t._t=setTimeout(()=>audioPush(),120)}
  else if(t.dataset.fx){S.audio[t.dataset.fx]=+t.value;const l=$('#fx'+t.dataset.fx);if(l)l.textContent=Math.round(t.value/10)+'%';clearTimeout(t._t);t._t=setTimeout(()=>audioPush(),120)}});
 document.addEventListener('click',e=>{
- const g=e.target.closest('button,a[data-x],[data-l],[data-t],[data-qi],[data-recap],[data-c],[data-pl],[data-uprof],[data-soct],i[data-chat]');if(!g)return;const d=g.dataset;
+ const g=e.target.closest('button,a[data-x],[data-l],[data-t],[data-qi],[data-recap],[data-c],[data-pl],[data-uprof],[data-soct],i[data-chat],[data-jump]');if(!g)return;const d=g.dataset;
  if(d.eye){const i=$('#'+d.eye);if(i)i.type=i.type==='password'?'text':'password';return}
  if(d.am){const em=$('#aEmail');if(em&&em.value)authEmail=em.value.trim();showAuth(d.am);return}
  if(d.auth){showAuth(d.auth);return}
@@ -1617,6 +1637,11 @@ https://github.com/affanndi/fayles/releases/latest`;if(NB)FaylesNative.share(t);
  if(d.follow){doFollow(d.follow,!!d.on,g);return}
  if(d.chat){openChat(d.chat);return}
  if('closechat' in d){closeChat();return}
+ if(d.rx){doReact(d.rx,d.emo||'');return}
+ if(d.reply){setReply(d.reply);return}
+ if('noreply' in d){if(S.chat)S.chat.reply=null;updReplyBar();return}
+ if(d.copymsg){const m=S.chat&&S.chat.msgs.find(x=>String(x.at)===d.copymsg);if(m){navigator.clipboard?.writeText(String(m.body)).then(()=>toast('Teks disalin')).catch(()=>{});closeSheet()}return}
+ if(d.jump){const el=document.querySelector(`[data-msg="${d.jump}"]`);if(el){el.scrollIntoView({behavior:'smooth',block:'center'});el.classList.add('flash');setTimeout(()=>el.classList.remove('flash'),1200)}return}
  if('chatshare' in d){const p=S.chat&&S.chat.peer||{};songPick({uid:S.chat.uid,name:p.name});return}
  if(d.chatsong){try{const so=JSON.parse(d.chatsong);if(so.id)playList([so])}catch{}return}
  if(d.npplay){const u=S.soc&&S.soc.following.find(x=>x.uid===d.npplay);if(u&&u.np)playList([u.np]);return}
@@ -1676,6 +1701,11 @@ document.addEventListener('keydown',e=>{
  if(e.key===' '){e.preventDefault();toggle()}else if(e.key==='ArrowRight')E.seek(E.time()+5);else if(e.key==='ArrowLeft')E.seek(E.time()-5);
  else if(e.key==='Escape'){closeSheet();closeLf();closeNp();closeRecap()}
 });
+{let lpT=0,sx=0,sy=0,sw=null;
+ document.addEventListener('contextmenu',e=>{const b=e.target.closest('.bw[data-msg]');if(b&&b.dataset.msg){e.preventDefault();msgMenu(b.dataset.msg)}});
+ document.addEventListener('touchstart',e=>{const b=e.target.closest('.bw[data-msg]');if(!b||!b.dataset.msg)return;sx=e.touches[0].clientX;sy=e.touches[0].clientY;sw=b;clearTimeout(lpT);lpT=setTimeout(()=>{sw=null;if(navigator.vibrate)navigator.vibrate(15);msgMenu(b.dataset.msg)},480)},{passive:true});
+ document.addEventListener('touchmove',e=>{if(!sw)return;const dx=e.touches[0].clientX-sx,dy=e.touches[0].clientY-sy;if(Math.abs(dy)>12||Math.abs(dx)>12)clearTimeout(lpT);if(dx>0&&Math.abs(dy)<30)sw.style.transform=`translateX(${Math.min(dx,70)}px)`},{passive:true});
+ document.addEventListener('touchend',e=>{clearTimeout(lpT);if(!sw)return;const dx=e.changedTouches[0].clientX-sx;sw.style.transform='';if(dx>60)setReply(sw.dataset.msg);sw=null},{passive:true});}
 document.addEventListener('keydown',e=>{if(e.target.id==='chatin'&&e.key==='Enter'&&!e.shiftKey&&S.desk){e.preventDefault();$('#chatf').requestSubmit()}});
 document.addEventListener('submit',e=>{
  e.preventDefault();const id=e.target.id;
@@ -1687,7 +1717,7 @@ document.addEventListener('submit',e=>{
  else if(id==='pickf'){const q=($('#pickq').value||'').trim();if(q)pickSearch(q)}
  else if(id==='codef'){handleScan(($('#codeq').value||'').trim())}
  else if(id==='usf'){const q=($('#usq').value||'').trim();if(q.length>=2)userSearch(q)}
- else if(id==='chatf'){const i=$('#chatin'),v=(i.value||'').trim();if(v){i.value='';chatSend({text:v})}}
+ else if(id==='chatf'){const i=$('#chatin'),v=(i.value||'').trim();if(v){i.value='';const rp=S.chat&&S.chat.reply;if(S.chat)S.chat.reply=null;chatSend(rp?{text:v,reply:rp}:{text:v})}}
  else if(id==='pushf'){const t=$('#pushtitle').value.trim(),b2=$('#pushbody').value.trim(),l=$('#pushlink').value.trim();if(!t||!b2){toast('Isi judul dan pesan');return}const bt=e.target.querySelector('button');bt.disabled=true;acct({action:'admin_push',token:S.tok,title:t,body:b2,link:l}).then(r=>{bt.disabled=false;if(r&&r.ok){$('#pushtitle').value='';$('#pushbody').value='';$('#pushlink').value='';toast('Notifikasi dikirim ke semua pengguna 🔔')}else toast(r&&r.message||'Gagal')})}
  else if(id==='bcf'){const t=$('#bctext').value.trim();if(!t){toast('Tulis pesannya dulu');return}const b=e.target.querySelector('button');b.disabled=true;acct({action:'admin_broadcast',token:S.tok,text:t}).then(r=>{b.disabled=false;if(r&&r.ok){$('#bctext').value='';toast('Pesan siaran terkirim ke '+r.sent+' pengguna')}else toast(r&&r.message||'Gagal')})}
  else if(id==='admedit'){const em=e.target.dataset.email,nm=$('#aeName').value.trim(),bio=$('#aeBio').value;acct({action:'admin_edit',token:S.tok,email:em,name:nm,bio}).then(r=>{if(r&&r.ok){const u=ADM.users.find(x=>x.email===em);if(u){u.name=nm;u.bio=bio}toast('Data pengguna disimpan');render()}else toast(r&&r.message||'Gagal')})}

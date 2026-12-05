@@ -66,7 +66,7 @@ function rateOk_(name, max) {
 
 function json_(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
 
-const NOLOCK = ['social', 'user_search', 'user_profile', 'chat_list', 'chat_get', 'chat_send', 'np_set', 'photos', 'notifs', 'inbox'];
+const NOLOCK = ['social', 'user_search', 'user_profile', 'chat_list', 'chat_get', 'chat_send', 'np_set', 'photos', 'notifs', 'inbox', 'chat_react'];
 
 function handle_(b) {
   switch (b.action) {
@@ -81,7 +81,7 @@ function handle_(b) {
     case 'profile': return profile_(b);
     case 'admin_users': case 'admin_badge': case 'admin_announce': case 'admin_mail': return admin_(b);
     case 'social': case 'user_search': case 'user_profile': case 'follow': case 'privacy': case 'np_set':
-    case 'chat_list': case 'chat_get': case 'chat_send': case 'photos': case 'notifs': case 'friend_req': case 'req_answer': case 'inbox': return social_(b);
+    case 'chat_list': case 'chat_get': case 'chat_send': case 'photos': case 'notifs': case 'friend_req': case 'req_answer': case 'inbox': case 'chat_react': return social_(b);
     case 'admin_ban': case 'admin_official': case 'admin_feature': case 'admin_live': case 'admin_broadcast': case 'admin_edit': case 'admin_delete': case 'admin_report': case 'admin_push': return admin_(b);
     case 'room_create': return roomCreate_(b);
     case 'room_msg': return roomMsg_(b);
@@ -412,7 +412,7 @@ function logout_(b) {
 // ---------- putar bareng (ruang dengar bersama, disimpan sementara 6 jam) ----------
 // ---------- sosial: ikuti, sedang diputar, chat ----------
 const FOLLOW_HEADER = ['Pengikut (ID)', 'Diikuti (ID)', 'Sejak'];
-const MSG_HEADER = ['Kunci', 'Waktu', 'Dari (ID)', 'Ke (ID)', 'Jenis', 'Isi', 'Dibaca'];
+const MSG_HEADER = ['Kunci', 'Waktu', 'Dari (ID)', 'Ke (ID)', 'Jenis', 'Isi', 'Dibaca', 'Balasan', 'Reaksi'];
 const follows_ = () => sheet_('Ikuti', FOLLOW_HEADER);
 const REQ_HEADER = ['Dari (ID)', 'Ke (ID)', 'Jenis', 'Waktu', 'Status'];
 const NOTIF_HEADER = ['Untuk (ID)', 'Waktu', 'Jenis', 'Dari (ID)', 'Info', 'Dibaca'];
@@ -430,7 +430,7 @@ function addFollow_(a, b) {
   sh.appendRow([a, b, new Date()]);
   return true;
 }
-const msgs_ = () => sheet_('Pesan', MSG_HEADER);
+const msgs_ = () => { const sh = sheet_('Pesan', MSG_HEADER); if (sh.getRange(1, 8).getValue() === '') sh.getRange(1, 8, 1, 2).setValues([['Balasan', 'Reaksi']]).setFontWeight('bold'); return sh; };
 
 // ID publik acak per pengguna (email tidak pernah dibagikan ke pengguna lain).
 function uidOf_(u) {
@@ -640,16 +640,36 @@ function social_(b) {
       const peer = String(b.uid || ''), key = pairKey_(me, peer), since = Number(b.since || 0), sh = msgs_();
       const v = sh.getDataRange().getValues(), out = [], toRead = [];
       let readUpTo = 0; // pesan dariku yang sudah dibaca dia (untuk centang biru)
+      const rxAll = {}; // reaksi semua pesan, supaya reaksi pada pesan lama ikut diperbarui
       for (let i = 1; i < v.length; i++) {
         const row = v[i];
         if (row[0] !== key) continue;
         if (row[3] === me && !row[6]) toRead.push('G' + (i + 1));
         if (row[2] === me && row[6] && Number(row[1]) > readUpTo) readUpTo = Number(row[1]);
-        if (Number(row[1]) > since) out.push({ at: Number(row[1]), from: String(row[2]), kind: row[4], body: row[5], read: !!row[6] || row[3] === me });
+        let rp = null, rx = null;
+        try { if (row[7]) rp = JSON.parse(row[7]); } catch (e) { }
+        try { if (row[8]) rx = JSON.parse(row[8]); } catch (e) { }
+        if (rx && Object.keys(rx).length) rxAll[Number(row[1])] = rx;
+        if (Number(row[1]) > since) out.push({ at: Number(row[1]), from: String(row[2]), kind: row[4], body: row[5], read: !!row[6] || row[3] === me, reply: rp, rx: rx });
       }
       if (toRead.length) sh.getRangeList(toRead).setValue(1); // tandai sudah dibaca
       const u = allUsers_().find(z => String(z.v[12]) === peer);
-      return { ok: true, msgs: out.slice(-300), readUpTo: readUpTo, peer: u ? pub_(u, me, { np: npOf_(u), following: myFollowing.indexOf(peer) >= 0 }) : null };
+      return { ok: true, msgs: out.slice(-300), readUpTo: readUpTo, rx: rxAll, peer: u ? pub_(u, me, { np: npOf_(u), following: myFollowing.indexOf(peer) >= 0 }) : null };
+    }
+    case 'chat_react': {
+      const peer = String(b.uid || ''), key = pairKey_(me, peer), at = Number(b.at || 0), sh = msgs_();
+      const emo = String(b.emo || '');
+      if (emo && !/^[\u{1F300}-\u{1FAFF}\u2600-\u27BF\u2764\uFE0F\u{1F44D}]{1,4}$/u.test(emo)) return { ok: false, message: 'Reaksi tidak valid.' };
+      const v = sh.getDataRange().getValues();
+      for (let i = v.length - 1; i >= 1; i--) {
+        if (v[i][0] !== key || Number(v[i][1]) !== at) continue;
+        let rx = {}; try { rx = JSON.parse(v[i][8] || '{}'); } catch (e) { }
+        if (emo) rx[me] = emo; else delete rx[me];
+        sh.getRange(i + 1, 9).setValue(Object.keys(rx).length ? JSON.stringify(rx) : '');
+        if (emo && v[i][2] !== me) notify_(String(v[i][2]), 'react', me, emo);
+        return { ok: true, rx: rx };
+      }
+      return { ok: false, message: 'Pesan tidak ditemukan.' };
     }
     case 'chat_send': {
       const peer = String(b.uid || '');
@@ -662,7 +682,9 @@ function social_(b) {
       if (b.song && b.song.id) { kind = 'song'; body = JSON.stringify({ id: String(b.song.id).slice(0, 20), title: String(b.song.title || '').slice(0, 120), artist: String(b.song.artist || '').slice(0, 120), thumb: String(b.song.thumb || '').slice(0, 400), dur: Number(b.song.dur || 0) }); }
       else { body = String(b.text || '').trim().slice(0, 1000); if (!body) return { ok: false, message: 'Pesan kosong.' }; }
       const at = Date.now() + Math.floor(Math.random() * 7);
-      msgs_().appendRow([pairKey_(me, peer), at, me, peer, kind, body, '']);
+      let reply = '';
+      if (b.reply && b.reply.at) reply = JSON.stringify({ at: Number(b.reply.at), from: String(b.reply.from || '').slice(0, 20), text: String(b.reply.text || '').slice(0, 140) });
+      msgs_().appendRow([pairKey_(me, peer), at, me, peer, kind, body, '', reply, '']);
       return { ok: true, at: at };
     }
   }
