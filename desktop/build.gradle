@@ -12,6 +12,7 @@ repositories {
 dependencies {
     implementation 'com.github.TeamNewPipe:NewPipeExtractor:v0.27.1'
     implementation 'org.json:json:20240303'
+    implementation 'com.google.zxing:core:3.5.3'
 }
 
 java {

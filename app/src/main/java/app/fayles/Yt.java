@@ -335,6 +335,7 @@ final class Yt {
                 return cards(j);
             }
             case "spotify": return spotify(Yt.dflt(q, "url", ""));
+            case "qr": return qr(Yt.dflt(q, "t", ""));
             case "lyrics": return lyrics(Yt.dflt(q, "title", ""), Yt.dflt(q, "artist", ""), Yt.dflt(q, "dur", "0"));
             default: return null;
         }
@@ -451,6 +452,18 @@ final class Yt {
                     .put("dur", sec(txt(p.opt("lengthText")))).put("thumb", thumb(p.opt("thumbnail"))));
         }
         return out;
+    }
+
+    /** Kode QR sebagai kotak-kotak 0/1 (digambar di tampilan dengan canvas). */
+    static JSONObject qr(String text) throws Exception {
+        if (text.isEmpty() || text.length() > 300) throw new IOException("teks QR tidak valid");
+        java.util.Map<com.google.zxing.EncodeHintType, Object> hints = new java.util.HashMap<>();
+        hints.put(com.google.zxing.EncodeHintType.MARGIN, 0);
+        hints.put(com.google.zxing.EncodeHintType.ERROR_CORRECTION, com.google.zxing.qrcode.decoder.ErrorCorrectionLevel.M);
+        com.google.zxing.common.BitMatrix m = new com.google.zxing.qrcode.QRCodeWriter().encode(text, com.google.zxing.BarcodeFormat.QR_CODE, 0, 0, hints);
+        StringBuilder b = new StringBuilder(m.getWidth() * m.getHeight());
+        for (int y = 0; y < m.getHeight(); y++) for (int x = 0; x < m.getWidth(); x++) b.append(m.get(x, y) ? '1' : '0');
+        return new JSONObject().put("n", m.getWidth()).put("bits", b.toString());
     }
 
     /** Pengganti Map.getOrDefault yang aman untuk Android 5–6. */

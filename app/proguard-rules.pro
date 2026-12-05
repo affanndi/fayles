@@ -21,3 +21,6 @@
 -dontwarn org.slf4j.**
 -dontwarn java.lang.invoke.**
 -ignorewarnings
+
+-keep class com.google.zxing.** { *; }
+-dontwarn com.google.android.gms.**

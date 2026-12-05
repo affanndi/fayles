@@ -19,6 +19,7 @@ const AUTH_HEADER = ['Email', 'Salt', 'Hash', 'Token', 'Kode reset', 'Kode berla
 function doGet() { return json_({ ok: true, app: 'fayles-akun' }); }
 
 function doPost(e) {
+  AU_ = null;
   let res;
   try {
     const body = verify_(JSON.parse(e.postData.contents));
@@ -309,6 +310,7 @@ function admin_(b) {
     return { ok: true };
   }
   if (b.action === 'admin_delete') {
+    AU_ = null;
     const email = norm_(b.email), u = findUser_(email);
     if (!u) return { ok: false, message: 'Pengguna tidak ditemukan.' };
     if (isOwner_(email)) return { ok: false, message: 'Akun pemilik tidak bisa dihapus.' };
@@ -433,10 +435,13 @@ function uidOf_(u) {
 const pairKey_ = (a, b) => (a < b ? a + '_' + b : b + '_' + a);
 const pv_ = p => (p ? String(p.length) + String(p).slice(-6) : '');
 
+let AU_ = null; // dibaca sekali per permintaan supaya server lebih ringan
 function allUsers_() {
+  if (AU_) return AU_;
   const v = users_().getDataRange().getValues();
   const out = [];
   for (let i = 1; i < v.length; i++) if (v[i][2]) out.push({ row: i + 1, v: v[i] });
+  AU_ = out;
   return out;
 }
 

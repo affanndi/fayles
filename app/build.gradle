@@ -79,4 +79,6 @@ dependencies {
     implementation 'androidx.media3:media3-datasource:1.5.1'
 
     implementation 'com.github.TeamNewPipe:NewPipeExtractor:v0.27.1'
+    implementation 'com.google.zxing:core:3.5.3'
+    implementation 'com.google.android.gms:play-services-code-scanner:16.1.0'
 }

@@ -472,6 +472,7 @@ body.inchat .tabs,body.inchat .mini{display:none!important}
 .bars>div:nth-child(odd) span{visibility:hidden}
 .lg{display:inline-block;width:10px;height:10px;border-radius:3px;vertical-align:-1px}
 .lnk{color:var(--acc);font-weight:700;text-decoration:underline;font-size:inherit}
+.lbl{display:block;font-size:12px;letter-spacing:.05em;color:var(--mute);margin:12px 4px 6px;text-transform:uppercase}
 .chlog{margin:0 4px 14px;padding-left:18px;color:var(--mute);font-size:14px;line-height:1.6}
 .toast{position:fixed;left:50%;top:14px;transform:translate(-50%,-20px);opacity:0;z-index:95;padding:10px 18px;border-radius:999px;font-size:14px;transition:.3s;pointer-events:none;max-width:calc(100% - 32px);text-align:center}
 .toast.show{opacity:1;transform:translate(-50%,0)}
@@ -575,6 +576,8 @@ const I={
  chart:`<path d="M5 20V10M12 20V4M19 20v-7" ${S0}/>`,
  palette:`<path d="M12 3a9 9 0 1 0 0 18c1.1 0 1.6-.8 1.6-1.6 0-1.2-1-1.6-1-2.7 0-1 .8-1.7 1.8-1.7H17a4 4 0 0 0 4-4C21 6.6 17 3 12 3z" ${S0}/><circle cx="7.5" cy="11" r="1.2" fill="currentColor"/><circle cx="10" cy="7" r="1.2" fill="currentColor"/><circle cx="15" cy="7.5" r="1.2" fill="currentColor"/>`,
  link:`<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1" ${S0}/>`,
+ qr:`<path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4z" ${S0}/><path d="M14 14h2v2h-2zM18 14h2M14 18h2v2M18 18h2v2h-2" ${S0}/>`,
+ scan:`<path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M4 12h16" ${S0}/>`,
  bell:`<path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 1.5h-15zM10 20.5a2 2 0 0 0 4 0" ${S0}/>`,
  chat:`<path d="M5 18.5V7a3 3 0 0 1 3-3h8a3 3 0 0 1 3 3v6a3 3 0 0 1-3 3H8.5z" ${S0}/><path d="M9 9h6M9 12h4" ${S0}/>`,
  send:`<path d="M4 12 20 4l-6 16-3-7z" ${S0}/><path d="m11 13 9-9" ${S0}/>`,
@@ -908,13 +911,13 @@ let socBusy=false,lastUnread=-1;
 async function socRefresh(full=true){if(!signedIn()||socBusy)return;socBusy=true;
  const [a,b]=await Promise.all([acct({action:'social',token:S.tok}),full?acct({action:'chat_list',token:S.tok}):Promise.resolve(null)]);socBusy=false;
  if(a&&a.ok){const pn=S.soc?(S.soc.notifUnread||0)+(S.soc.reqIn||0):-1;if(lastUnread>=0&&a.unread>lastUnread&&!(S.tab==='soc'&&S.socTab==='chat'))toast('💬 Ada pesan baru');if(pn>=0&&(a.notifUnread+a.reqIn)>pn)toast('🔔 Ada notifikasi baru di Teman');lastUnread=a.unread;S.soc=a;if(S.tab==='soc'&&S.socTab==='notif'&&(a.notifUnread||a.reqIn))S.notifs=null}
- if(b&&b.ok)S.chats=b.chats;
- if(S.tab==='soc'&&!S.chat)render();else tabBadge()}
+ let changed=false;if(a&&a.ok){const j=JSON.stringify(a);if(j!==window._socJ){window._socJ=j;changed=true}}if(b&&b.ok){const j=JSON.stringify(b.chats);if(j!==window._chJ){window._chJ=j;S.chats=b.chats;changed=true}}
+ if(changed&&S.tab==='soc'&&!$('#sheet').classList.contains('show')&&!(S.chat&&!wide()))render();else tabBadge()}
 setInterval(()=>{if(signedIn()&&!document.hidden)socRefresh(S.tab==='soc'&&S.socTab==='chat')},S.tab==='soc'?20000:40000);
 S.socTab=LS.get('socTab','act');S.notifs=null;
 const SOCT=[['act','Aktivitas','note'],['chat','Chat','chat'],['notif','Notifikasi','bell'],['friends','Teman','users']];
 function socTabsH(){const so=S.soc||{},bd={chat:so.unread||0,notif:(so.notifUnread||0)+(so.reqIn||0)};return `<div class="stabs">${SOCT.map(([k,l,ic])=>`<button class="${S.socTab===k?'on':''}" data-soct="${k}">${svg(ic)}<span>${l}</span>${bd[k]?`<i>${bd[k]>99?'99+':bd[k]}</i>`:''}</button>`).join('')}</div>`}
-function vSoc(){let o=`<div class="pad" style="display:flex;align-items:center;gap:10px"><h1 style="flex:1">Teman</h1><button class="ib glass" data-ufind aria-label="Cari teman">${svg('userplus')}</button></div>`;
+function vSoc(){let o=`<div class="pad" style="display:flex;align-items:center;gap:10px"><h1 style="flex:1">Teman</h1><button class="ib glass" data-myprof aria-label="QR profil saya">${svg('qr')}</button><button class="ib glass" data-ufind aria-label="Cari teman">${svg('userplus')}</button></div>`;
  if(!signedIn())return o+`<div class="empty"><b>Masuk dulu</b>Ikuti teman, lihat lagu yang mereka dengar, dan ngobrol.<br><button class="btn w" data-auth="login" style="margin-top:14px">Masuk</button></div>`;
  if(!S.soc){socRefresh();return o+`<div style="margin-top:10px">${skRows(5)}</div>`}
  o+=socTabsH();
@@ -952,7 +955,7 @@ function socFriendsH(){const so=S.soc,fr=so.following.filter(u=>u.friend),fo=so.
  o+=`<h2>Teman (${fr.length})</h2>`+(fr.length?`<div class="menu glass">${fr.map(row).join('')}</div>`:`<p class="note" style="padding-top:0">Teman = saling mengikuti, atau permintaan pertemanan yang sudah diterima.</p>`);
  o+=`<h2>Kamu ikuti (${fo.length})</h2>`+(fo.length?`<div class="menu glass">${fo.map(row).join('')}</div>`:`<p class="note" style="padding-top:0">Belum ada.</p>`);
  return o+`<p class="note">Daftar pengikutmu tidak ditampilkan ke siapa pun, hanya jumlahnya. Kamu tetap mendapat notifikasi saat ada yang mengikutimu.</p>`}
-function findSheet(){openSheet(`<h4>Cari teman</h4><form id="usf" class="search glass" style="margin:0 0 10px">${svg('search')}<input id="usq" type="search" placeholder="Nama teman" autocomplete="off" enterkeyhint="search"><button class="ib" aria-label="Cari">${svg('go')}</button></form><div id="usr"><p class="sub" style="font-size:13px">Ketik minimal 2 huruf. Akun privat tidak muncul di pencarian.</p></div>`);setTimeout(()=>$('#usq')?.focus(),80)}
+function findSheet(focusCode){openSheet(`<h4>Cari teman</h4><div class="bar" style="margin-bottom:10px"><button class="btn w" style="flex:1" data-scanqr>${svg('scan')} Scan QR</button><button class="btn g" style="flex:1" data-myprof>${svg('qr')} QR saya</button></div><form id="codef" class="search glass" style="margin:0 0 10px">${svg('userplus')}<input id="codeq" placeholder="Masukkan kode teman" autocomplete="off" autocapitalize="off" enterkeyhint="go"><button class="ib" aria-label="Buka">${svg('go')}</button></form><form id="usf" class="search glass" style="margin:0 0 10px">${svg('search')}<input id="usq" type="search" placeholder="Nama teman" autocomplete="off" enterkeyhint="search"><button class="ib" aria-label="Cari">${svg('go')}</button></form><div id="usr"><p class="sub" style="font-size:13px">Cari nama (minimal 2 huruf), masukkan kode teman, atau scan QR profilnya. Akun privat hanya bisa ditemukan lewat kode/QR.</p></div>`);setTimeout(()=>$(focusCode?'#codeq':'#usq')?.focus(),80)}
 async function userSearch(q){const box=$('#usr');if(!box)return;box.innerHTML=skRows(3);const r=await acct({action:'user_search',token:S.tok,q});if(!$('#usr'))return;
  if(!r||!r.ok){box.innerHTML=`<p class="err">${esc(r&&r.message||'Gagal mencari')}</p>`;return}
  box.innerHTML=r.users.length?`<div class="menu glass">${r.users.map(u=>`<div class="crow">${avU(u,'avs')}<span role="button" data-uprof="${esc(u.uid)}"><b>${nameH(u)}</b><small>${esc(u.bio||'Pengguna Fayles')}</small></span><button class="btn ${u.following?'g':'w'}" data-follow="${esc(u.uid)}" data-on="${u.following?'':'1'}" style="min-height:36px;padding:6px 14px">${u.following?'Mengikuti':'Ikuti'}</button></div>`).join('')}</div>`:'<p class="sub">Tidak ada yang cocok.</p>'}
@@ -966,7 +969,7 @@ function profSheetRender(){const u=S.prof;if(!u)return;const isMe=S.soc&&u.uid==
  o+=`<div class="cnt"><div><b>${u.followers}</b>pengikut</div><div><b>${u.followingCount}</b>mengikuti</div>${u.streak?`<div><b>🔥 ${u.streak}</b>hari</div>`:''}</div>`;
  if(u.np)o+=`<div class="rnow glass"><img src="${esc(img(u.np))}" alt=""><span class="one"><small>🎧 Sedang didengarkan • ${agoS(u.np.at)}</small><b>${esc(u.np.title)}</b><small>${esc(u.np.artist)}</small></span><button class="ib" data-npplayp aria-label="Putar">${svg('play')}</button></div>`;
  if(!isMe){const fl={friend:'Teman ✓',sent:'Permintaan terkirim',received:'Terima pertemanan'}[u.friend]||'Tambah teman';
-  o+=`${u.followsMe&&!u.following?'<p class="sub" style="text-align:center;font-size:12.5px;margin:0 0 8px">Dia mengikutimu</p>':''}<div class="bar" style="margin-top:12px"><button class="btn ${u.following?'g':'w'}" style="flex:1" data-follow="${esc(u.uid)}" data-on="${u.following?'':'1'}">${u.following?'Mengikuti ✓':u.followPending?'Diminta ⏳':'Ikuti'}</button><button class="btn ${u.friend==='received'?'w':'g'}" style="flex:1" data-friend="${esc(u.uid)}" data-st="${u.friend||''}">${svg('userplus')} ${fl}</button></div><button class="btn g full" style="margin-top:8px" data-chat="${esc(u.uid)}">${svg('chat')} Kirim pesan</button>`}
+  o+=`${u.followsMe&&!u.following?'<p class="sub" style="text-align:center;font-size:12.5px;margin:0 0 8px">Dia mengikutimu</p>':''}<div class="bar" style="margin-top:12px"><button class="btn ${u.following?'g':'w'}" style="flex:1" data-follow="${esc(u.uid)}" data-on="${u.following?'':'1'}">${u.following?'Mengikuti ✓':u.followPending?'Diminta ⏳':'Ikuti'}</button><button class="btn ${u.friend==='received'?'w':'g'}" style="flex:1" data-friend="${esc(u.uid)}" data-st="${u.friend||''}">${svg('userplus')} ${fl}</button></div><div class="bar" style="margin-top:8px"><button class="btn g" style="flex:1" data-chat="${esc(u.uid)}">${svg('chat')} Kirim pesan</button><button class="btn g" style="flex:1" data-sharepick="${esc(u.uid)}">${svg('note')} Kirim lagu</button></div><button class="btn g full" style="margin-top:8px" data-shareprof="${esc(u.uid)}">${svg('share')} Bagikan profil ini</button>`}
  openSheet(o)}
 async function doFollow(uid,on,btn){if(btn){btn.disabled=true}const r=await acct({action:'follow',token:S.tok,uid,on});if(btn)btn.disabled=false;
  if(!r||!r.ok){toast(r&&r.message||'Gagal');return}
@@ -1003,9 +1006,43 @@ async function chatSend(body){const C=S.chat;if(!C)return;const me=S.soc&&S.soc.
  const r=await acct({action:'chat_send',token:S.tok,uid:C.uid,...body});
  if(!r||!r.ok){C.msgs=C.msgs.filter(m=>m!==tmp);render();toast(r&&r.message||'Pesan gagal terkirim');if(body.text){const i=$('#chatin');if(i)i.value=body.text}return}
  chatPoll()}
-function shareSongSheet(){const t=cur();if(!t||!isYt(t)){toast('Putar lagu dulu');return}if(!signedIn()){showAuth('login');return}
+// Pilih lagu untuk dikirim: yang sedang diputar, dari riwayat, atau cari lagu lain.
+let pickTarget=null,pickRes=[];
+function songPick(target){pickTarget=target||null;pickRes=[];const t=cur();
+ const row=(x,i,k)=>`<button class="crow" data-pick="${k}:${i}"><img src="${esc(img(x))}" alt="" style="width:46px;height:46px;border-radius:10px;object-fit:cover;flex:none;background:var(--t2)"><span><b class="one">${esc(x.title)}</b><small>${esc(x.artist||'')}</small></span>${svg('send').replace('<svg','<svg style="width:20px;height:20px;flex:none"')}</button>`;
+ const hist=S.hist.slice(0,12).map(resolveT).filter(x=>isYt(x)&&(!t||x.id!==t.id));
+ openSheet(`<h4>${pickTarget?'Kirim lagu ke '+esc(pickTarget.name||'teman'):'Pilih lagu untuk dibagikan'}</h4>
+ ${t&&isYt(t)?`<b class="lbl">Sedang diputar</b><div class="menu glass">${row(t,0,'cur')}</div>`:''}
+ <b class="lbl">Cari lagu lain</b><form id="pickf" class="search glass" style="margin:0 0 8px">${svg('search')}<input id="pickq" type="search" placeholder="Judul atau artis" autocomplete="off" enterkeyhint="search"><button class="ib" aria-label="Cari">${svg('go')}</button></form><div id="pickr"></div>
+ ${hist.length?`<b class="lbl">Baru kamu putar</b><div class="menu glass">${hist.map((x,i)=>row(x,i,'hist')).join('')}</div>`:''}`);
+ window._pickHist=hist}
+async function pickSearch(q){const box=$('#pickr');if(!box)return;box.innerHTML=skRows(3);try{const r=await api('api/search?q='+encodeURIComponent(q)+'&f=songs');pickRes=(Array.isArray(r)?r:[]).filter(x=>x.id).slice(0,8);
+ box.innerHTML=pickRes.length?`<div class="menu glass" style="margin-bottom:8px">${pickRes.map((x,i)=>`<button class="crow" data-pick="res:${i}"><img src="${esc(img(x))}" alt="" style="width:46px;height:46px;border-radius:10px;object-fit:cover;flex:none;background:var(--t2)"><span><b class="one">${esc(x.title)}</b><small>${esc(x.artist||'')}</small></span>${svg('send').replace('<svg','<svg style="width:20px;height:20px;flex:none"')}</button>`).join('')}</div>`:'<p class="sub">Tidak ditemukan.</p>'}catch(e){box.innerHTML=`<p class="err">${esc(e.message)}</p>`}}
+function pickDone(k,i){const t=cur(),song=k==='cur'?t:k==='res'?pickRes[i]:(window._pickHist||[])[i];if(!song)return;const c=clean(song);
+ if(pickTarget&&S.chat&&S.chat.uid===pickTarget.uid){closeSheet();chatSend({song:c});return}
+ if(pickTarget){closeSheet();acct({action:'chat_send',token:S.tok,uid:pickTarget.uid,song:c}).then(r=>toast(r&&r.ok?'Lagu terkirim 🎵':(r&&r.message||'Gagal mengirim')));return}
+ friendPick(c)}
+// Pilih teman untuk lagu tertentu
+let sendSong=null;
+function friendPick(song){if(!signedIn()){showAuth('login');return}sendSong=song;
  const list=[...(S.chats||[]).map(c=>({uid:c.uid,name:c.name,pv:c.pv,badges:c.badges})),...((S.soc&&S.soc.following)||[])].filter((u,i,a)=>a.findIndex(x=>x.uid===u.uid)===i);
- openSheet(`<h4>Kirim lagu ke teman</h4><div class="rnow glass"><img src="${esc(img(t))}" alt=""><span class="one"><b>${esc(t.title)}</b><small>${esc(t.artist||'')}</small></span></div>${list.length?`<div class="menu glass">${list.map(u=>`<button class="crow" data-sendsong="${esc(u.uid)}">${avU(u,'avs')}<span><b>${nameH(u)}</b></span>${svg('send').replace('<svg','<svg style="width:20px;height:20px"')}</button>`).join('')}</div>`:'<p class="sub">Ikuti teman dulu di tab Teman.</p>'}<button class="btn g full" data-share style="margin-top:12px">${svg('share')} Bagikan ke aplikasi lain</button>`);if(!S.soc)socRefresh()}
+ openSheet(`<h4>Kirim ke teman</h4><div class="rnow glass"><img src="${esc(img(song))}" alt=""><span class="one"><b>${esc(song.title)}</b><small>${esc(song.artist||'')}</small></span><button class="btn g" data-pickother style="min-height:34px;padding:4px 12px;flex:none">Ganti lagu</button></div>${list.length?`<div class="menu glass">${list.map(u=>`<button class="crow" data-sendsong="${esc(u.uid)}">${avU(u,'avs')}<span><b>${nameH(u)}</b></span>${svg('send').replace('<svg','<svg style="width:20px;height:20px"')}</button>`).join('')}</div>`:'<p class="sub">Ikuti teman dulu di tab Teman.</p>'}<button class="btn g full" data-share style="margin-top:12px">${svg('share')} Bagikan ke aplikasi lain</button>`);if(!S.soc)socRefresh()}
+function shareSongSheet(){const t=cur();if(!t||!isYt(t)){songPick(null);return}friendPick(clean(t))}
+// --- bagikan profil & QR ---
+const PROF_PREFIX='fayles:u:';
+async function qrDraw(canvas,text){try{const r=await api('api/qr?t='+encodeURIComponent(text));const n=r.n,q=4,px=Math.floor(canvas.width/(n+q*2)),off=Math.floor((canvas.width-px*n)/2),x=canvas.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,canvas.width,canvas.height);x.fillStyle='#0a0a0a';for(let i=0;i<n*n;i++)if(r.bits[i]==='1')x.fillRect(off+(i%n)*px,off+Math.floor(i/n)*px,px,px);return true}catch{return false}}
+function profShareText(u){return `Ikuti aku di Fayles 🎧\n${u.name}\nKode teman: ${u.uid}\n\nBuka Fayles → Teman → ➕ → Masukkan kode / Scan QR.\nUnduh Fayles: https://github.com/affanndi/fayles/releases/latest`}
+async function myProfSheet(){if(!S.soc){await socRefresh(false)}const u={uid:S.soc&&S.soc.me,name:S.user.name,pv:'',badges:S.user.badges};if(!u.uid){toast('Profil belum siap, coba lagi');return}
+ openSheet(`<div style="text-align:center">${avH(S.user,'avxl')}<h4 style="display:flex;justify-content:center;margin:0">${nameH({...S.user,official:false})}</h4><p class="sub" style="margin:4px 0 12px">Kode teman: <b style="color:var(--ink);letter-spacing:.06em;user-select:all">${esc(u.uid)}</b></p><canvas id="myqr" width="560" height="560" style="width:min(68vw,240px);border-radius:18px;background:#fff;box-shadow:var(--sh)"></canvas><p class="sub" style="font-size:12.5px;margin:10px 0 14px">Minta temanmu scan QR ini di <b>Teman → ➕ → Scan QR</b></p></div>
+ <div class="bar"><button class="btn w" style="flex:1" data-profsharetxt>${svg('share')} Bagikan profil</button><button class="btn g" style="flex:1" data-profshareimg>${svg('qr')} Bagikan QR</button></div><button class="btn g full" data-scanqr style="margin-top:8px">${svg('scan')} Scan QR teman</button>`);
+ window._myProf=u;qrDraw($('#myqr'),PROF_PREFIX+u.uid)}
+async function profCard(u){const c=document.createElement('canvas');c.width=1080;c.height=1350;const x=c.getContext('2d');const g=x.createLinearGradient(0,0,1080,1350);g.addColorStop(0,'#16161d');g.addColorStop(1,'#3a2d5c');x.fillStyle=g;x.fillRect(0,0,1080,1350);
+ x.fillStyle='#fff';x.font='800 64px system-ui,sans-serif';x.textAlign='center';x.fillText(u.name.slice(0,26),540,190);x.font='500 36px system-ui,sans-serif';x.fillStyle='rgba(255,255,255,.75)';x.fillText('Ikuti aku di Fayles',540,250);
+ const q=document.createElement('canvas');q.width=q.height=620;await qrDraw(q,PROF_PREFIX+u.uid);x.fillStyle='#fff';x.beginPath();x.roundRect?x.roundRect(210,320,660,660,48):x.rect(210,320,660,660);x.fill();x.drawImage(q,230,340,620,620);
+ x.fillStyle='#fff';x.font='700 44px system-ui,sans-serif';x.fillText('Kode teman: '+u.uid,540,1080);x.font='500 32px system-ui,sans-serif';x.fillStyle='rgba(255,255,255,.7)';x.fillText('Fayles • Teman → ➕ → Scan QR',540,1150);x.fillText('Dibuat oleh Affandi Ahnaf Bahtiar',540,1270);return c.toDataURL('image/png')}
+function handleScan(raw){if(!raw)return;let id=String(raw).trim();const m=id.match(/fayles:u:([0-9a-f]{6,20})/i)||id.match(/[?&]u=([0-9a-f]{6,20})/i);if(m)id=m[1];
+ if(!/^[0-9a-f]{6,20}$/i.test(id)){toast('QR ini bukan kode teman Fayles');return}closeSheet();if(S.tab!=='soc'){S.tab='soc';S.chat=null;render()}openProf(id.toLowerCase())}
+window.faylesScan=r=>handleScan(r);window.faylesScanError=m=>{toast(m);findSheet(true)};
 // kabarkan lagu yang sedang diputar (kalau tidak privat)
 let npSentT=0,npSentId='';
 function npPush(t){if(!signedIn()||!S.user||S.user.priv||S.user.shareNp===false||!t||!isYt(t))return;const now=Date.now();if(t.id===npSentId&&now-npSentT<10*60000)return;npSentId=t.id;npSentT=now;acct({action:'np_set',token:S.tok,track:clean(t)})}
@@ -1542,6 +1579,17 @@ document.addEventListener('click',e=>{
  if('lysttl' in d){S.lys.ttl=!S.lys.ttl;LS.set('lys',S.lys);render();return}
  if('lysreset' in d){S.lys={...LYS_DEF};LS.set('lys',S.lys);render();toast('Tampilan lirik dikembalikan');return}
  if('ufind' in d){findSheet();return}
+ if(d.pick){const [k,i]=d.pick.split(':');pickDone(k,+i);return}
+ if('pickother' in d){songPick(null);return}
+ if(d.sharepick){const u=S.prof&&S.prof.uid===d.sharepick?S.prof:{uid:d.sharepick};songPick({uid:u.uid,name:u.name});return}
+ if('myprof' in d){if(!signedIn()){showAuth('login');return}myProfSheet();return}
+ if('scanqr' in d){if(NB&&FaylesNative.scanQr){FaylesNative.scanQr()}else{toast('Scan QR ada di aplikasi Android. Di PC, masukkan kode teman.');findSheet(true)}return}
+ if('profsharetxt' in d){const u=window._myProf;if(!u)return;const t=profShareText(u);if(NB)FaylesNative.share(t);else navigator.clipboard?.writeText(t).then(()=>toast('Teks profil disalin')).catch(()=>{});return}
+ if('profshareimg' in d){const u=window._myProf;if(!u)return;toast('Menyiapkan gambar…');profCard(u).then(img=>{if(NB&&FaylesNative.shareImage)FaylesNative.shareImage(img,profShareText(u));else openSheet(`<h4>QR profil</h4><p class="sub">Klik kanan / tekan lama gambar untuk menyimpan.</p><img src="${img}" alt="QR profil" style="width:100%;border-radius:18px">`)});return}
+ if(d.shareprof){const u=S.prof&&S.prof.uid===d.shareprof?S.prof:null;if(!u)return;const t=`Kenalan sama ${u.name} di Fayles 🎧
+Kode teman: ${u.uid}
+Buka Fayles → Teman → ➕ → Masukkan kode.
+https://github.com/affanndi/fayles/releases/latest`;if(NB)FaylesNative.share(t);else navigator.clipboard?.writeText(t).then(()=>toast('Profil disalin')).catch(()=>{});return}
  if(d.soct){S.socTab=d.soct;LS.set('socTab',d.soct);if(!wide())S.chat=null;if(d.soct==='notif')S.notifs=null;if(d.soct==='chat'&&S.chats==null)socRefresh();render();return}
  if('newchat' in d){const list=(S.soc&&S.soc.following)||[];openSheet(`<h4>Pesan baru</h4>${list.length?`<div class="menu glass">${list.map(u=>`<button class="crow" data-chat="${esc(u.uid)}">${avU(u,'avs')}<span><b>${nameH(u)}</b><small>${u.friend?'Teman':'Kamu ikuti'}</small></span></button>`).join('')}</div>`:'<p class="sub">Ikuti teman dulu, atau cari lewat ➕.</p>'}<button class="btn g full" data-ufind style="margin-top:10px">${svg('userplus')} Cari orang lain</button>`);return}
  if(d.friend){const st=d.st;if(st==='friend'){toast('Kalian sudah berteman');return}const body={action:st==='received'?'req_answer':'friend_req',token:S.tok,uid:d.friend};if(st==='received'){body.kind='friend';body.accept=true}if(st==='sent')body.cancel=true;g.disabled=true;
@@ -1551,7 +1599,7 @@ document.addEventListener('click',e=>{
  if(d.follow){doFollow(d.follow,!!d.on,g);return}
  if(d.chat){openChat(d.chat);return}
  if('closechat' in d){closeChat();return}
- if('chatshare' in d){const t=cur();if(!t||!isYt(t)){toast('Putar lagu dulu, lalu bagikan di sini');return}chatSend({song:clean(t)});return}
+ if('chatshare' in d){const p=S.chat&&S.chat.peer||{};songPick({uid:S.chat.uid,name:p.name});return}
  if(d.chatsong){try{const so=JSON.parse(d.chatsong);if(so.id)playList([so])}catch{}return}
  if(d.npplay){const u=S.soc&&S.soc.following.find(x=>x.uid===d.npplay);if(u&&u.np)playList([u.np]);return}
  if('npplayp' in d){if(S.prof&&S.prof.np){closeSheet();playList([S.prof.np])}return}
@@ -1618,6 +1666,8 @@ document.addEventListener('submit',e=>{
  else if(id==='plf'){const n=($('#plname').value||'').trim();if(!n)return;const p={id:'p'+Date.now(),name:n,tracks:[]};if(e.target.dataset.add&&cur()&&!cur().local)p.tracks.push(clean(cur()));S.pls=[p,...S.pls];LS.set('pls',S.pls);closeSheet();toast('Playlist "'+n+'" dibuat');if(S.tab==='lib')render()}
  else if(id==='spf')spotifyImport(($('#splink').value||'').trim());
  else if(id==='roomf')roomJoin(($('#roomcode').value||'').trim());
+ else if(id==='pickf'){const q=($('#pickq').value||'').trim();if(q)pickSearch(q)}
+ else if(id==='codef'){handleScan(($('#codeq').value||'').trim())}
  else if(id==='usf'){const q=($('#usq').value||'').trim();if(q.length>=2)userSearch(q)}
  else if(id==='chatf'){const i=$('#chatin'),v=(i.value||'').trim();if(v){i.value='';chatSend({text:v})}}
  else if(id==='bcf'){const t=$('#bctext').value.trim();if(!t){toast('Tulis pesannya dulu');return}const b=e.target.querySelector('button');b.disabled=true;acct({action:'admin_broadcast',token:S.tok,text:t}).then(r=>{b.disabled=false;if(r&&r.ok){$('#bctext').value='';toast('Pesan siaran terkirim ke '+r.sent+' pengguna')}else toast(r&&r.message||'Gagal')})}

@@ -535,6 +535,20 @@ public class MainActivity extends Activity {
             } catch (Exception ignored) { }
         }
         @JavascriptInterface public void setSpeed(float s) { main.post(() -> { if (controller != null) controller.setPlaybackSpeed(Math.max(0.5f, Math.min(2f, s))); }); }
+        @JavascriptInterface public void scanQr() {
+            main.post(() -> {
+                try {
+                    com.google.mlkit.vision.codescanner.GmsBarcodeScannerOptions opt = new com.google.mlkit.vision.codescanner.GmsBarcodeScannerOptions.Builder()
+                            .setBarcodeFormats(com.google.mlkit.vision.barcode.common.Barcode.FORMAT_QR_CODE).build();
+                    com.google.mlkit.vision.codescanner.GmsBarcodeScanning.getClient(MainActivity.this, opt).startScan()
+                            .addOnSuccessListener(bc -> toUi("faylesScan", JSONObject.quote(String.valueOf(bc.getRawValue()))))
+                            .addOnCanceledListener(() -> toUi("faylesScan", "null"))
+                            .addOnFailureListener(e -> toUi("faylesScanError", JSONObject.quote("Pemindai QR tidak tersedia di HP ini. Masukkan kode teman secara manual.")));
+                } catch (Throwable t) {
+                    toUi("faylesScanError", JSONObject.quote("Pemindai QR tidak tersedia di HP ini. Masukkan kode teman secara manual."));
+                }
+            });
+        }
         @JavascriptInterface public void recognize() { main.post(MainActivity.this::startRecognize); }
         @JavascriptInterface public void cancelRecognize() { Recognizer.cancel = true; }
         @JavascriptInterface public void checkUpdateNow() { new Thread(() -> checkUpdate(true)).start(); }
