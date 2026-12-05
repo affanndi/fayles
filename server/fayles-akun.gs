@@ -12,7 +12,7 @@ const OWNER_EMAIL = 'azzamfandy6@gmail.com';
 const APP = 'Fayles';
 /** Alamat pengirim email ke pengguna. Aktif otomatis kalau sudah ditambahkan sebagai "Kirim email sebagai" di Gmail pemilik. */
 const SENDER_EMAIL = 'faylesmusic@gmail.com';
-const USERS_HEADER = ['Tanggal daftar', 'Nama', 'Email', 'Login terakhir', 'Jumlah login', 'Perangkat', 'Foto profil', 'Bio', 'Lencana', 'Streak', 'Hari terakhir', 'Streak terbaik'];
+const USERS_HEADER = ['Tanggal daftar', 'Nama', 'Email', 'Login terakhir', 'Jumlah login', 'Perangkat', 'Foto profil', 'Bio', 'Lencana', 'Streak', 'Hari terakhir', 'Streak terbaik', 'ID', 'Privat', 'Bagikan putar', 'Diblokir'];
 const BADGES = ['verified', 'dev', 'vip', 'artist', 'early', 'mod'];
 const AUTH_HEADER = ['Email', 'Salt', 'Hash', 'Token', 'Kode reset', 'Kode berlaku sampai', 'Data aplikasi', 'Percobaan gagal'];
 
@@ -22,9 +22,12 @@ function doPost(e) {
   let res;
   try {
     const body = verify_(JSON.parse(e.postData.contents));
-    const lock = LockService.getScriptLock();
-    lock.waitLock(20000);
-    try { res = handle_(body); } finally { lock.releaseLock(); }
+    if (NOLOCK.indexOf(body.action) >= 0) res = handle_(body); // baca/kirim chat tidak perlu antre
+    else {
+      const lock = LockService.getScriptLock();
+      lock.waitLock(20000);
+      try { res = handle_(body); } finally { lock.releaseLock(); }
+    }
   } catch (err) {
     res = { ok: false, message: String(err && err.message || err) };
   }
@@ -62,6 +65,8 @@ function rateOk_(name, max) {
 
 function json_(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
 
+const NOLOCK = ['social', 'user_search', 'user_profile', 'chat_list', 'chat_get', 'chat_send', 'np_set', 'photos'];
+
 function handle_(b) {
   switch (b.action) {
     case 'register': return register_(b);
@@ -74,6 +79,9 @@ function handle_(b) {
     case 'logout': return logout_(b);
     case 'profile': return profile_(b);
     case 'admin_users': case 'admin_badge': case 'admin_announce': case 'admin_mail': return admin_(b);
+    case 'social': case 'user_search': case 'user_profile': case 'follow': case 'privacy': case 'np_set':
+    case 'chat_list': case 'chat_get': case 'chat_send': case 'photos': return social_(b);
+    case 'admin_ban': case 'admin_official': return admin_(b);
     case 'room_create': return roomCreate_(b);
     case 'room_msg': return roomMsg_(b);
     case 'room_set': return roomSet_(b);
@@ -97,7 +105,7 @@ function sheet_(name, header) {
 }
 const users_ = () => {
   const sh = sheet_('Pengguna', USERS_HEADER);
-  if (sh.getRange(1, 9).getValue() === '') sh.getRange(1, 7, 1, 6).setValues([USERS_HEADER.slice(6)]).setFontWeight('bold');
+  if (sh.getRange(1, 13).getValue() === '') sh.getRange(1, 7, 1, USERS_HEADER.length - 6).setValues([USERS_HEADER.slice(6)]).setFontWeight('bold');
   return sh;
 };
 const isOwner_ = email => norm_(email) === norm_(OWNER_EMAIL);
@@ -107,7 +115,8 @@ const badgesOf_ = (u, email) => {
   return b;
 };
 const userInfo_ = (u, email) => ({ name: u ? u.v[1] : '', email: email, photo: u ? String(u.v[6] || '') : '', bio: u ? String(u.v[7] || '') : '',
-  badges: badgesOf_(u, email), streak: u ? Number(u.v[9] || 0) : 0, best: u ? Number(u.v[11] || 0) : 0, admin: isOwner_(email) });
+  badges: badgesOf_(u, email), streak: u ? Number(u.v[9] || 0) : 0, best: u ? Number(u.v[11] || 0) : 0, admin: isOwner_(email),
+  uid: u ? uidOf_(u) : '', priv: u ? !!u.v[13] : false, shareNp: u ? u.v[14] !== false && u.v[14] !== 'FALSE' : true });
 const day_ = d => Utilities.formatDate(d || new Date(), 'Asia/Jakarta', 'yyyyMMdd'); // angka, supaya Sheets tidak mengubahnya jadi tanggal
 
 // Streak: hari berturut-turut membuka Fayles (zona WIB).
@@ -163,7 +172,11 @@ function register_(b) {
   if (!rateOk_('register', 40)) return { ok: false, code: 'RATE', message: 'Pendaftaran sedang ramai. Coba lagi sebentar lagi.' };
   const salt = Utilities.getUuid(), token = token_(), now = new Date();
   auth_().appendRow([email, salt, hash_(salt, b.password), token, '', '', '', 0]);
-  users_().appendRow([now, name, email, now, 1, String(b.device || '').slice(0, 80), '', '', '', 1, day_(now), 1]);
+  users_().appendRow([now, name, email, now, 1, String(b.device || '').slice(0, 80), '', '', '', 1, day_(now), 1, Utilities.getUuid().replace(/-/g, '').slice(0, 10), '', '', '']);
+  try {
+    const off = PropertiesService.getScriptProperties().getProperty('OFFICIAL'), nu = findUser_(email);
+    if (off && nu) follows_().appendRow([uidOf_(nu), off, now]);
+  } catch (e) { console.error(e); }
   try { notifyOwner_(name, email, now); } catch (e) { console.error(e); }
   try {
     sendMail_({
@@ -184,6 +197,8 @@ function login_(b) {
     auth_().getRange(a.row, 8).setValue(fails + 1);
     return { ok: false, code: 'WRONG', message: 'Sandi salah.' };
   }
+  const ub = findUser_(email);
+  if (ub && ub.v[15]) return { ok: false, code: 'BANNED', message: 'Akun ini diblokir oleh pengelola Fayles.' };
   let token = a.v[3];
   if (!token) { token = token_(); auth_().getRange(a.row, 4).setValue(token); }
   auth_().getRange(a.row, 8).setValue(0);
@@ -223,6 +238,7 @@ function reset_(b) {
 function me_(b) {
   const s = byToken_(b.token);
   if (!s) return { ok: false, code: 'TOKEN', message: 'Sesi berakhir, silakan masuk lagi.' };
+  if (s.u && s.u.v[15]) return { ok: false, code: 'TOKEN', message: 'Akun ini diblokir oleh pengelola Fayles.' };
   touchStreak_(s.u);
   return { ok: true, user: userInfo_(s.u, s.email), announce: announce_() };
 }
@@ -236,9 +252,18 @@ function admin_(b) {
     const v = sh.getDataRange().getValues().slice(1), today = day_(), week = Date.now() - 7 * 86400000;
     const users = v.filter(r => r[2]).map(r => ({ name: r[1], email: r[2], joined: r[0] ? new Date(r[0]).getTime() : 0, last: r[3] ? new Date(r[3]).getTime() : 0,
       logins: Number(r[4] || 0), device: String(r[5] || ''), hasPhoto: !!r[6], bio: String(r[7] || ''), badges: badgesOf_({ v: r }, r[2]),
-      streak: String(r[10] || '') >= day_(new Date(Date.now() - 86400000)) ? Number(r[9] || 0) : 0, best: Number(r[11] || 0) }));
+      streak: String(r[10] || '') >= day_(new Date(Date.now() - 86400000)) ? Number(r[9] || 0) : 0, best: Number(r[11] || 0),
+      priv: !!r[13], banned: !!r[15], uid: String(r[12] || ''),
+      followers: 0 }));
+    const off = PropertiesService.getScriptProperties().getProperty('OFFICIAL') || '';
+    const fvv = SpreadsheetApp.getActive().getSheetByName('Ikuti');
+    if (fvv) fvv.getDataRange().getValues().slice(1).forEach(r => { const x = users.find(u => u.uid === String(r[1])); if (x) x.followers++; });
+    users.forEach(u => { u.official = !!off && u.uid === off; });
+    const pm = SpreadsheetApp.getActive().getSheetByName('Pesan'), ik = SpreadsheetApp.getActive().getSheetByName('Ikuti');
     return { ok: true, users: users, stats: { total: users.length, today: v.filter(r => String(r[10] || '') === today).length,
-      newWeek: users.filter(u => u.joined > week).length, withPhoto: users.filter(u => u.hasPhoto).length }, announce: announce_() };
+      newWeek: users.filter(u => u.joined > week).length, withPhoto: users.filter(u => u.hasPhoto).length,
+      messages: pm ? Math.max(0, pm.getLastRow() - 1) : 0, follows: ik ? Math.max(0, ik.getLastRow() - 1) : 0,
+      banned: users.filter(u => u.banned).length, priv: users.filter(u => u.priv).length }, announce: announce_() };
   }
   if (b.action === 'admin_badge') {
     const u = findUser_(norm_(b.email));
@@ -246,6 +271,23 @@ function admin_(b) {
     const list = (Array.isArray(b.badges) ? b.badges : []).filter(x => BADGES.indexOf(x) >= 0);
     sh.getRange(u.row, 9).setValue(list.join(','));
     return { ok: true, badges: badgesOf_({ v: Object.assign([], u.v, { 8: list.join(',') }) }, u.v[2]) };
+  }
+  if (b.action === 'admin_ban') {
+    const u = findUser_(norm_(b.email));
+    if (!u) return { ok: false, message: 'Pengguna tidak ditemukan.' };
+    if (isOwner_(u.v[2])) return { ok: false, message: 'Akun pemilik tidak bisa diblokir.' };
+    sh.getRange(u.row, 16).setValue(b.on ? 'YA' : '');
+    if (b.on) { const a = findAuth_(norm_(b.email)); if (a) auth_().getRange(a.row, 4).setValue(''); } // keluarkan dari semua HP
+    return { ok: true, banned: !!b.on };
+  }
+  if (b.action === 'admin_official') {
+    // Akun resmi: diikuti otomatis oleh setiap pengguna baru (mereka tetap bisa berhenti mengikuti).
+    const props = PropertiesService.getScriptProperties();
+    if (!b.email) { props.deleteProperty('OFFICIAL'); return { ok: true, official: '' }; }
+    const u = findUser_(norm_(b.email));
+    if (!u) return { ok: false, message: 'Pengguna tidak ditemukan.' };
+    props.setProperty('OFFICIAL', uidOf_(u));
+    return { ok: true, official: norm_(b.email) };
   }
   if (b.action === 'admin_announce') {
     const t = String(b.text || '').trim().slice(0, 300);
@@ -306,6 +348,171 @@ function logout_(b) {
 }
 
 // ---------- putar bareng (ruang dengar bersama, disimpan sementara 6 jam) ----------
+// ---------- sosial: ikuti, sedang diputar, chat ----------
+const FOLLOW_HEADER = ['Pengikut (ID)', 'Diikuti (ID)', 'Sejak'];
+const MSG_HEADER = ['Kunci', 'Waktu', 'Dari (ID)', 'Ke (ID)', 'Jenis', 'Isi', 'Dibaca'];
+const follows_ = () => sheet_('Ikuti', FOLLOW_HEADER);
+const msgs_ = () => sheet_('Pesan', MSG_HEADER);
+
+// ID publik acak per pengguna (email tidak pernah dibagikan ke pengguna lain).
+function uidOf_(u) {
+  let id = String(u.v[12] || '');
+  if (!id) {
+    id = Utilities.getUuid().replace(/-/g, '').slice(0, 10);
+    users_().getRange(u.row, 13).setValue(id);
+    u.v[12] = id;
+  }
+  return id;
+}
+const pairKey_ = (a, b) => (a < b ? a + '_' + b : b + '_' + a);
+const pv_ = p => (p ? String(p.length) + String(p).slice(-6) : '');
+
+function allUsers_() {
+  const v = users_().getDataRange().getValues();
+  const out = [];
+  for (let i = 1; i < v.length; i++) if (v[i][2]) out.push({ row: i + 1, v: v[i] });
+  return out;
+}
+
+function pub_(u, me, extra) {
+  const id = uidOf_(u), off = PropertiesService.getScriptProperties().getProperty('OFFICIAL') || '';
+  const o = { uid: id, name: u.v[1], bio: String(u.v[7] || ''), badges: badgesOf_(u, u.v[2]), pv: pv_(u.v[6]), priv: !!u.v[13], official: id === off };
+  return Object.assign(o, extra || {});
+}
+
+function npOf_(u) {
+  if (u.v[13] || u.v[14] === false || u.v[14] === 'FALSE') return null;
+  const raw = CacheService.getScriptCache().get('np:' + uidOf_(u));
+  if (!raw) return null;
+  const n = JSON.parse(raw);
+  return Date.now() - n.at < 20 * 60000 ? n : null; // dianggap berhenti setelah 20 menit tanpa kabar
+}
+
+function social_(b) {
+  const s = byToken_(b.token);
+  if (!s || !s.u) return { ok: false, code: 'TOKEN', message: 'Sesi berakhir, silakan masuk lagi.' };
+  if (s.u.v[15]) return { ok: false, code: 'TOKEN', message: 'Akun ini diblokir.' };
+  const me = uidOf_(s.u);
+  const fsh = follows_(), fv = fsh.getDataRange().getValues().slice(1);
+  const myFollowing = fv.filter(r => r[0] === me).map(r => String(r[1]));
+  const followersOf = id => fv.filter(r => r[1] === id).length;
+  const followingOf = id => fv.filter(r => r[0] === id).length;
+
+  switch (b.action) {
+    case 'np_set': {
+      const t = b.track, c = CacheService.getScriptCache();
+      if (!t || !t.id) c.remove('np:' + me);
+      else c.put('np:' + me, JSON.stringify({ id: String(t.id).slice(0, 20), title: String(t.title || '').slice(0, 120), artist: String(t.artist || '').slice(0, 120),
+        thumb: String(t.thumb || '').slice(0, 400), at: Date.now() }), 21600);
+      return { ok: true };
+    }
+    case 'privacy': {
+      if ('priv' in b) users_().getRange(s.u.row, 14).setValue(b.priv ? 'YA' : '');
+      if ('shareNp' in b) users_().getRange(s.u.row, 15).setValue(b.shareNp ? '' : 'FALSE');
+      if (b.priv || b.shareNp === false) CacheService.getScriptCache().remove('np:' + me);
+      return { ok: true, priv: 'priv' in b ? !!b.priv : !!s.u.v[13], shareNp: 'shareNp' in b ? !!b.shareNp : !(s.u.v[14] === 'FALSE' || s.u.v[14] === false) };
+    }
+    case 'follow': {
+      const id = String(b.uid || '');
+      if (!id || id === me) return { ok: false, message: 'Tidak valid.' };
+      const t = allUsers_().find(u => String(u.v[12]) === id);
+      if (!t || t.v[15]) return { ok: false, message: 'Pengguna tidak ditemukan.' };
+      // doPost sudah memegang kunci untuk aksi ini.
+      const rows = fsh.getDataRange().getValues();
+      let found = -1;
+      for (let i = 1; i < rows.length; i++) if (rows[i][0] === me && rows[i][1] === id) { found = i + 1; break; }
+      if (b.on && found < 0) fsh.appendRow([me, id, new Date()]);
+      if (!b.on && found > 0) fsh.deleteRow(found);
+      return { ok: true, following: !!b.on };
+    }
+    case 'user_search': {
+      const q = String(b.q || '').trim().toLowerCase();
+      if (q.length < 2) return { ok: true, users: [] };
+      const res = allUsers_().filter(u => !u.v[13] && !u.v[15] && String(u.v[12]) !== me && String(u.v[1]).toLowerCase().indexOf(q) >= 0)
+        .slice(0, 25).map(u => pub_(u, me, { following: myFollowing.indexOf(String(uidOf_(u))) >= 0 }));
+      return { ok: true, users: res };
+    }
+    case 'user_profile': {
+      const u = allUsers_().find(x => String(x.v[12]) === String(b.uid));
+      if (!u || u.v[15]) return { ok: false, message: 'Pengguna tidak ditemukan.' };
+      const id = uidOf_(u), isMe = id === me, theyFollowMe = fv.some(r => r[0] === id && r[1] === me);
+      if (u.v[13] && !isMe && !theyFollowMe && myFollowing.indexOf(id) < 0) return { ok: true, user: { uid: id, name: u.v[1], priv: true, locked: true, badges: badgesOf_(u, u.v[2]), pv: pv_(u.v[6]) } };
+      // Daftar pengikut tidak pernah dikirim, hanya jumlahnya.
+      return { ok: true, user: pub_(u, me, { followers: followersOf(id), followingCount: followingOf(id), following: myFollowing.indexOf(id) >= 0,
+        np: isMe ? null : npOf_(u), streak: String(u.v[10] || '') >= day_(new Date(Date.now() - 86400000)) ? Number(u.v[9] || 0) : 0 }) };
+    }
+    case 'photos': {
+      const ids = (Array.isArray(b.uids) ? b.uids : []).slice(0, 30).map(String), map = {};
+      allUsers_().forEach(u => { const id = String(u.v[12]); if (ids.indexOf(id) >= 0) map[id] = String(u.v[6] || ''); });
+      return { ok: true, photos: map };
+    }
+    case 'social': {
+      const users = allUsers_(), byId = {};
+      users.forEach(u => { if (u.v[12]) byId[String(u.v[12])] = u; });
+      const following = myFollowing.map(id => byId[id]).filter(u => u && !u.v[15]).map(u => pub_(u, me, { np: npOf_(u) }));
+      const off = PropertiesService.getScriptProperties().getProperty('OFFICIAL') || '';
+      const sug = off && off !== me && myFollowing.indexOf(off) < 0 && byId[off] ? pub_(byId[off], me) : null;
+      return { ok: true, me: me, followers: followersOf(me), followingCount: myFollowing.length, following: following, unread: unreadCount_(me), official: sug };
+    }
+    case 'chat_list': {
+      const users = allUsers_(), byId = {};
+      users.forEach(u => { if (u.v[12]) byId[String(u.v[12])] = u; });
+      const v = msgs_().getDataRange().getValues(), conv = {};
+      for (let i = 1; i < v.length; i++) {
+        const row = v[i];
+        if (row[2] !== me && row[3] !== me) continue;
+        const peer = row[2] === me ? String(row[3]) : String(row[2]);
+        const c = conv[peer] || (conv[peer] = { uid: peer, last: null, unread: 0 });
+        let text = String(row[5]);
+        if (row[4] === 'song') { try { text = '🎵 ' + JSON.parse(row[5]).title; } catch (e) { text = '🎵 Lagu'; } }
+        const m = { at: Number(row[1]), from: String(row[2]), kind: row[4], text: text.slice(0, 120) };
+        if (!c.last || m.at > c.last.at) c.last = m;
+        if (row[3] === me && !row[6]) c.unread++;
+      }
+      const list = Object.keys(conv).map(id => { const u = byId[id]; return Object.assign(conv[id], u ? pub_(u, me) : { name: 'Pengguna', badges: [] }); })
+        .sort((x, y) => y.last.at - x.last.at);
+      return { ok: true, chats: list };
+    }
+    case 'chat_get': {
+      const peer = String(b.uid || ''), key = pairKey_(me, peer), since = Number(b.since || 0), sh = msgs_();
+      const v = sh.getDataRange().getValues(), out = [], toRead = [];
+      for (let i = 1; i < v.length; i++) {
+        const row = v[i];
+        if (row[0] !== key) continue;
+        if (row[3] === me && !row[6]) toRead.push('G' + (i + 1));
+        if (Number(row[1]) > since) out.push({ at: Number(row[1]), from: String(row[2]), kind: row[4], body: row[5], read: !!row[6] || row[3] === me });
+      }
+      if (toRead.length) sh.getRangeList(toRead).setValue(1); // tandai sudah dibaca
+      const u = allUsers_().find(z => String(z.v[12]) === peer);
+      return { ok: true, msgs: out.slice(-300), peer: u ? pub_(u, me, { np: npOf_(u), following: myFollowing.indexOf(peer) >= 0 }) : null };
+    }
+    case 'chat_send': {
+      const peer = String(b.uid || '');
+      const u = allUsers_().find(z => String(z.v[12]) === peer);
+      if (!u || u.v[15] || peer === me) return { ok: false, message: 'Pengguna tidak ditemukan.' };
+      // Akun privat hanya bisa dikirimi pesan oleh orang yang dia ikuti.
+      if (u.v[13] && !fv.some(r => r[0] === peer && r[1] === me)) return { ok: false, message: 'Akun ini privat. Dia harus mengikutimu dulu.' };
+      if (!rateOk_('chat:' + me, 300)) return { ok: false, message: 'Terlalu banyak pesan, istirahat sebentar ya.' };
+      let kind = 'text', body;
+      if (b.song && b.song.id) { kind = 'song'; body = JSON.stringify({ id: String(b.song.id).slice(0, 20), title: String(b.song.title || '').slice(0, 120), artist: String(b.song.artist || '').slice(0, 120), thumb: String(b.song.thumb || '').slice(0, 400), dur: Number(b.song.dur || 0) }); }
+      else { body = String(b.text || '').trim().slice(0, 1000); if (!body) return { ok: false, message: 'Pesan kosong.' }; }
+      const at = Date.now() + Math.floor(Math.random() * 7);
+      msgs_().appendRow([pairKey_(me, peer), at, me, peer, kind, body, '']);
+      return { ok: true, at: at };
+    }
+  }
+  return { ok: false, message: 'Aksi tidak dikenal' };
+}
+
+function unreadCount_(me) {
+  const sh = SpreadsheetApp.getActive().getSheetByName('Pesan');
+  if (!sh || sh.getLastRow() < 2) return 0;
+  const v = sh.getRange(2, 4, sh.getLastRow() - 1, 4).getValues(); // Ke, Jenis, Isi, Dibaca
+  let n = 0;
+  v.forEach(r => { if (r[0] === me && !r[3]) n++; });
+  return n;
+}
+
 function roomCreate_(b) {
   const s = byToken_(b.token);
   if (!s) return { ok: false, code: 'TOKEN', message: 'Masuk dulu untuk membuat ruang.' };
@@ -420,6 +627,7 @@ function kirimLaporanExcel() {
 
 /** Jalankan sekali dari editor untuk membuat lembar dan memberi izin. */
 function siapkan() {
-  users_(); auth_();
+  users_(); auth_(); follows_(); msgs_();
+  allUsers_().forEach(uidOf_);
   console.log('Siap. Sekarang Deploy > New deployment > Web app.');
 }
