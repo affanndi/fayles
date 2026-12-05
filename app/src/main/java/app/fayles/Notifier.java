@@ -118,7 +118,7 @@ final class Notifier {
                 JSONObject n = soc.getJSONObject(i);
                 String what;
                 switch (n.optString("kind")) {
-                    case "follow": what = "mulai mengikutimu"; break;
+                    case "follow": what = "mulai mengikutimu. Ketuk untuk ikuti balik"; break;
                     case "follow_req": what = "ingin mengikutimu"; break;
                     case "follow_ok": what = "menerima permintaan mengikutimu"; break;
                     case "friend_req": what = "mengirim permintaan pertemanan"; break;

@@ -127,6 +127,16 @@ final class LocalServer {
             lastHit = System.currentTimeMillis();
             try {
                 if (ep.equals("ping") && desktop) { json(out, 200, "{\"app\":\"fayles\",\"desktop\":true}"); return; }
+                if (ep.equals("qrdecode") && parts[0].equals("POST")) {
+                    int len = 0;
+                    try { len = Integer.parseInt(Yt.dflt(h, "content-length", "0")); } catch (Exception ignored) { }
+                    if (len <= 0 || len > 6_000_000) { json(out, 400, "{\"ok\":false}"); return; }
+                    byte[] body = new byte[len];
+                    int got = 0;
+                    while (got < len) { int n = in.read(body, got, len - got); if (n < 0) break; got += n; }
+                    json(out, 200, Yt.qrDecode(new String(body, 0, got, StandardCharsets.UTF_8)).toString());
+                    return;
+                }
                 if (ep.equals("acct") && desktop && parts[0].equals("POST")) {
                     int len = 0;
                     try { len = Integer.parseInt(Yt.dflt(h, "content-length", "0")); } catch (Exception ignored) { }

@@ -466,6 +466,28 @@ final class Yt {
         return new JSONObject().put("n", m.getWidth()).put("bits", b.toString());
     }
 
+    /** Baca kode QR dari gambar (piksel abu-abu dari tampilan). Dipakai untuk "scan QR dari galeri". */
+    static JSONObject qrDecode(String body) {
+        try {
+            JSONObject j = new JSONObject(body);
+            int w = j.getInt("w"), h = j.getInt("h");
+            byte[] g = android.util.Base64.decode(j.getString("g"), android.util.Base64.DEFAULT);
+            if (w <= 0 || h <= 0 || g.length < w * h) throw new IOException("ukuran salah");
+            int[] px = new int[w * h];
+            for (int i = 0; i < px.length; i++) { int v = g[i] & 0xff; px[i] = 0xFF000000 | (v << 16) | (v << 8) | v; }
+            com.google.zxing.LuminanceSource src = new com.google.zxing.RGBLuminanceSource(w, h, px);
+            java.util.Map<com.google.zxing.DecodeHintType, Object> hints = new java.util.HashMap<>();
+            hints.put(com.google.zxing.DecodeHintType.TRY_HARDER, Boolean.TRUE);
+            hints.put(com.google.zxing.DecodeHintType.POSSIBLE_FORMATS, java.util.Collections.singletonList(com.google.zxing.BarcodeFormat.QR_CODE));
+            com.google.zxing.Result r;
+            try { r = new com.google.zxing.qrcode.QRCodeReader().decode(new com.google.zxing.BinaryBitmap(new com.google.zxing.common.HybridBinarizer(src)), hints); }
+            catch (Exception e) { r = new com.google.zxing.qrcode.QRCodeReader().decode(new com.google.zxing.BinaryBitmap(new com.google.zxing.common.HybridBinarizer(src.invert())), hints); }
+            return new JSONObject().put("ok", true).put("text", r.getText());
+        } catch (Exception e) {
+            try { return new JSONObject().put("ok", false).put("message", "Kode QR tidak terbaca. Pastikan gambarnya jelas."); } catch (Exception x) { return new JSONObject(); }
+        }
+    }
+
     /** Pengganti Map.getOrDefault yang aman untuk Android 5–6. */
     static <K, V> V dflt(java.util.Map<K, V> m, K k, V d) { V v = m.get(k); return v != null ? v : d; }
 

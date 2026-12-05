@@ -89,7 +89,9 @@ public class MainActivity extends Activity {
         root.setOnApplyWindowInsetsListener((v, insets) -> {
             if (Build.VERSION.SDK_INT >= 30) {
                 Insets i = insets.getInsets(WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout());
-                v.setPadding(i.left, i.top, i.right, i.bottom);
+                // Keyboard: geser tampilan ke atas supaya kolom ketik chat tidak tertutup.
+                Insets k = insets.getInsets(WindowInsets.Type.ime());
+                v.setPadding(i.left, i.top, i.right, Math.max(i.bottom, k.bottom));
             } else {
                 v.setPadding(insets.getSystemWindowInsetLeft(), insets.getSystemWindowInsetTop(),
                         insets.getSystemWindowInsetRight(), insets.getSystemWindowInsetBottom());
@@ -508,6 +510,43 @@ public class MainActivity extends Activity {
             });
         }
         @JavascriptInterface public String getQueue() { return queueJson; }
+        @JavascriptInterface public void insertQueue(String json, int index) {
+            main.post(() -> {
+                if (controller == null) return;
+                List<MediaItem> list = items(json);
+                if (list.isEmpty()) return;
+                int at = Math.max(0, Math.min(index, controller.getMediaItemCount()));
+                controller.addMediaItems(at, list);
+                try {
+                    JSONArray q = new JSONArray(queueJson), add = new JSONArray(json), nq = new JSONArray();
+                    for (int i = 0; i < q.length(); i++) { if (i == at) for (int k = 0; k < add.length(); k++) nq.put(add.get(k)); nq.put(q.get(i)); }
+                    if (at >= q.length()) for (int k = 0; k < add.length(); k++) nq.put(add.get(k));
+                    queueJson = nq.toString();
+                } catch (Exception ignored) { }
+            });
+        }
+        @JavascriptInterface public void removeQueue(int index) {
+            main.post(() -> {
+                if (controller == null || index < 0 || index >= controller.getMediaItemCount() || index == controller.getCurrentMediaItemIndex()) return;
+                controller.removeMediaItem(index);
+                try { JSONArray q = new JSONArray(queueJson); q.remove(index); queueJson = q.toString(); } catch (Exception ignored) { }
+            });
+        }
+        @JavascriptInterface public void moveQueue(int from, int to) {
+            main.post(() -> {
+                if (controller == null) return;
+                int n = controller.getMediaItemCount();
+                if (from < 0 || from >= n || to < 0 || to >= n || from == to) return;
+                controller.moveMediaItem(from, to);
+                try {
+                    JSONArray q = new JSONArray(queueJson); Object it = q.get(from); q.remove(from);
+                    JSONArray nq = new JSONArray();
+                    for (int i = 0; i < q.length(); i++) { if (i == to) nq.put(it); nq.put(q.get(i)); }
+                    if (to >= q.length()) nq.put(it);
+                    queueJson = nq.toString();
+                } catch (Exception ignored) { }
+            });
+        }
         @JavascriptInterface public void setAutoplay(boolean on) { PlaybackService.autoplay = on; }
         @JavascriptInterface public void setRecent(String json) { try { PlaybackService.setRecent(new JSONArray(json)); } catch (Exception ignored) { } }
         @JavascriptInterface public String getState() { return PlaybackService.state(); }
@@ -560,6 +599,17 @@ public class MainActivity extends Activity {
         }
         @JavascriptInterface public void setSpeed(float s) { main.post(() -> { if (controller != null) controller.setPlaybackSpeed(Math.max(0.5f, Math.min(2f, s))); }); }
         @JavascriptInterface public String takeOpen() { String o = pendingOpen; pendingOpen = null; return o; }
+        @JavascriptInterface public boolean canRemoveBg() { return android.os.Build.VERSION.SDK_INT >= 24; }
+
+        @JavascriptInterface public void removeBg(String id, String dataUrl) {
+            final String q = JSONObject.quote(String.valueOf(id));
+            if (android.os.Build.VERSION.SDK_INT < 24) {
+                toUi("faylesBgDone", q + "," + BgRemover.err("Hapus latar butuh Android 7.0 atau lebih baru"));
+                return;
+            }
+            main.post(() -> BgRemover.run(dataUrl, json -> toUi("faylesBgDone", q + "," + json)));
+        }
+
         @JavascriptInterface public void scanQr() {
             main.post(() -> {
                 try {
