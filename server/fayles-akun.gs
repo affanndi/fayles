@@ -12,7 +12,7 @@ const OWNER_EMAIL = 'azzamfandy6@gmail.com';
 const APP = 'Fayles';
 /** Alamat pengirim email ke pengguna. Aktif otomatis kalau sudah ditambahkan sebagai "Kirim email sebagai" di Gmail pemilik. */
 const SENDER_EMAIL = 'faylesmusic@gmail.com';
-const USERS_HEADER = ['Tanggal daftar', 'Nama', 'Email', 'Login terakhir', 'Jumlah login', 'Perangkat', 'Foto profil', 'Bio', 'Lencana', 'Streak', 'Hari terakhir', 'Streak terbaik', 'ID', 'Privat', 'Bagikan putar', 'Diblokir'];
+const USERS_HEADER = ['Tanggal daftar', 'Nama', 'Email', 'Login terakhir', 'Jumlah login', 'Perangkat', 'Foto profil', 'Bio', 'Lencana', 'Streak', 'Hari terakhir', 'Streak terbaik', 'ID', 'Privat', 'Bagikan putar', 'Diblokir', 'Pengaturan chat'];
 const BADGES = ['verified', 'dev', 'vip', 'artist', 'early', 'mod'];
 const AUTH_HEADER = ['Email', 'Salt', 'Hash', 'Token', 'Kode reset', 'Kode berlaku sampai', 'Data aplikasi', 'Percobaan gagal'];
 
@@ -66,7 +66,7 @@ function rateOk_(name, max) {
 
 function json_(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
 
-const NOLOCK = ['social', 'user_search', 'user_profile', 'chat_list', 'chat_get', 'chat_send', 'np_set', 'photos', 'notifs', 'inbox', 'chat_react', 'match'];
+const NOLOCK = ['social', 'user_search', 'user_profile', 'chat_list', 'chat_get', 'chat_send', 'np_set', 'photos', 'notifs', 'inbox', 'chat_react', 'match', 'chat_prefs', 'chat_del'];
 
 function handle_(b) {
   switch (b.action) {
@@ -81,7 +81,7 @@ function handle_(b) {
     case 'profile': return profile_(b);
     case 'admin_users': case 'admin_badge': case 'admin_announce': case 'admin_mail': return admin_(b);
     case 'social': case 'user_search': case 'user_profile': case 'follow': case 'privacy': case 'np_set':
-    case 'chat_list': case 'chat_get': case 'chat_send': case 'photos': case 'notifs': case 'friend_req': case 'req_answer': case 'inbox': case 'chat_react': case 'match': return social_(b);
+    case 'chat_list': case 'chat_get': case 'chat_send': case 'photos': case 'notifs': case 'friend_req': case 'req_answer': case 'inbox': case 'chat_react': case 'match': case 'chat_prefs': case 'chat_del': return social_(b);
     case 'admin_ban': case 'admin_official': case 'admin_feature': case 'admin_live': case 'admin_broadcast': case 'admin_edit': case 'admin_delete': case 'admin_report': case 'admin_push': return admin_(b);
     case 'room_create': return roomCreate_(b);
     case 'room_msg': return roomMsg_(b);
@@ -442,6 +442,7 @@ function uidOf_(u) {
   }
   return id;
 }
+function cprefs_(u) { try { const p = JSON.parse(u.v[16] || '{}'); p.pin = p.pin || []; p.arch = p.arch || []; p.clr = p.clr || {}; return p; } catch (e) { return { pin: [], arch: [], clr: {} }; } }
 const pairKey_ = (a, b) => (a < b ? a + '_' + b : b + '_' + a);
 const pv_ = p => (p ? String(p.length) + String(p).slice(-6) : '');
 
@@ -620,41 +621,47 @@ function social_(b) {
     case 'chat_list': {
       const users = allUsers_(), byId = {};
       users.forEach(u => { if (u.v[12]) byId[String(u.v[12])] = u; });
-      const v = msgs_().getDataRange().getValues(), conv = {};
+      const v = msgs_().getDataRange().getValues(), conv = {}, clrAll = cprefs_(s.u).clr;
       for (let i = 1; i < v.length; i++) {
         const row = v[i];
         if (row[2] !== me && row[3] !== me) continue;
         const peer = row[2] === me ? String(row[3]) : String(row[2]);
+        if (clrAll[peer] && Number(row[1]) <= clrAll[peer]) continue; // obrolan yang sudah dihapus
         const c = conv[peer] || (conv[peer] = { uid: peer, last: null, unread: 0 });
         let text = String(row[5]);
         if (row[4] === 'song') { try { text = '🎵 ' + JSON.parse(row[5]).title; } catch (e) { text = '🎵 Lagu'; } }
+        if (row[4] === 'deleted') text = '🚫 Pesan dihapus';
         const m = { at: Number(row[1]), from: String(row[2]), kind: row[4], text: text.slice(0, 120) };
         if (!c.last || m.at > c.last.at) c.last = m;
         if (row[3] === me && !row[6]) c.unread++;
       }
-      const list = Object.keys(conv).map(id => { const u = byId[id]; return Object.assign(conv[id], u ? pub_(u, me) : { name: 'Pengguna', badges: [] }); })
-        .sort((x, y) => y.last.at - x.last.at);
+      const pf = cprefs_(s.u);
+      const list = Object.keys(conv).filter(id => conv[id].last).map(id => { const u = byId[id]; return Object.assign(conv[id], u ? pub_(u, me) : { name: 'Pengguna', badges: [] },
+        { pinned: pf.pin.indexOf(id) >= 0, archived: pf.arch.indexOf(id) >= 0 }); })
+        .sort((x, y) => (y.pinned - x.pinned) || (y.pinned && x.pinned ? pf.pin.indexOf(x.uid) - pf.pin.indexOf(y.uid) : y.last.at - x.last.at));
       return { ok: true, chats: list };
     }
     case 'chat_get': {
       const peer = String(b.uid || ''), key = pairKey_(me, peer), since = Number(b.since || 0), sh = msgs_();
-      const v = sh.getDataRange().getValues(), out = [], toRead = [];
+      const v = sh.getDataRange().getValues(), out = [], toRead = [], clr = Number(cprefs_(s.u).clr[peer] || 0);
       let readUpTo = 0; // pesan dariku yang sudah dibaca dia (untuk centang biru)
-      const rxAll = {}; // reaksi semua pesan, supaya reaksi pada pesan lama ikut diperbarui
+      const rxAll = {}, delAll = []; // reaksi & pesan terhapus, supaya pesan lama ikut diperbarui
       for (let i = 1; i < v.length; i++) {
         const row = v[i];
         if (row[0] !== key) continue;
         if (row[3] === me && !row[6]) toRead.push('G' + (i + 1));
+        if (Number(row[1]) <= clr) continue;
         if (row[2] === me && row[6] && Number(row[1]) > readUpTo) readUpTo = Number(row[1]);
         let rp = null, rx = null;
         try { if (row[7]) rp = JSON.parse(row[7]); } catch (e) { }
         try { if (row[8]) rx = JSON.parse(row[8]); } catch (e) { }
         if (rx && Object.keys(rx).length) rxAll[Number(row[1])] = rx;
+        if (row[4] === 'deleted') delAll.push(Number(row[1]));
         if (Number(row[1]) > since) out.push({ at: Number(row[1]), from: String(row[2]), kind: row[4], body: row[5], read: !!row[6] || row[3] === me, reply: rp, rx: rx });
       }
       if (toRead.length) sh.getRangeList(toRead).setValue(1); // tandai sudah dibaca
       const u = allUsers_().find(z => String(z.v[12]) === peer);
-      return { ok: true, msgs: out.slice(-300), readUpTo: readUpTo, rx: rxAll, peer: u ? pub_(u, me, { np: npOf_(u), following: myFollowing.indexOf(peer) >= 0 }) : null };
+      return { ok: true, msgs: out.slice(-300), readUpTo: readUpTo, rx: rxAll, del: delAll, peer: u ? pub_(u, me, { np: npOf_(u), following: myFollowing.indexOf(peer) >= 0 }) : null };
     }
     case 'match': {
       // Kecocokan selera musik: dihitung di server dari data dengar masing-masing; data mentah teman tidak dikirim.
@@ -681,6 +688,26 @@ function social_(b) {
       const commonArt = Object.keys(A.art).filter(k => B.art[k]).sort((x, y) => (B.art[y] + A.art[y]) - (B.art[x] + A.art[x])).slice(0, 5);
       const commonSongs = Object.keys(A.songs).filter(k => B.songs[k]).sort((x, y) => (B.songs[y].w + A.songs[y].w) - (B.songs[x].w + A.songs[x].w)).slice(0, 5).map(k => ({ title: A.songs[k].t, artist: A.songs[k].a }));
       return { ok: true, enough: true, score: score, artists: commonArt.map(k => A.disp[k] || k), songs: commonSongs, name: u.v[1] };
+    }
+    case 'chat_prefs': {
+      const id = String(b.uid || ''), p = cprefs_(s.u);
+      const tog = (arr, on) => { const i = arr.indexOf(id); if (on && i < 0) arr.unshift(id); if (!on && i >= 0) arr.splice(i, 1); };
+      if ('pin' in b) { tog(p.pin, !!b.pin); p.pin = p.pin.slice(0, 5); }
+      if ('arch' in b) { tog(p.arch, !!b.arch); if (b.arch) tog(p.pin, false); }
+      if (b.clear) { p.clr[id] = Date.now() + 10; tog(p.pin, false); tog(p.arch, false); }
+      users_().getRange(s.u.row, 17).setValue(JSON.stringify(p));
+      return { ok: true, prefs: p };
+    }
+    case 'chat_del': {
+      // Hapus pesan milik sendiri untuk semua orang.
+      const peer = String(b.uid || ''), key = pairKey_(me, peer), at = Number(b.at || 0), sh = msgs_(), v = sh.getDataRange().getValues();
+      for (let i = v.length - 1; i >= 1; i--) {
+        if (v[i][0] !== key || Number(v[i][1]) !== at) continue;
+        if (v[i][2] !== me) return { ok: false, message: 'Hanya pesanmu sendiri yang bisa dihapus.' };
+        sh.getRange(i + 1, 5, 1, 5).setValues([['deleted', '', 1, '', '']]);
+        return { ok: true };
+      }
+      return { ok: false, message: 'Pesan tidak ditemukan.' };
     }
     case 'chat_react': {
       const peer = String(b.uid || ''), key = pairKey_(me, peer), at = Number(b.at || 0), sh = msgs_();
