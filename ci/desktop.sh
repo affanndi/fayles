@@ -19,7 +19,7 @@ mkdir -p dist out
 COMMON=(--name Fayles --app-version "$VER" --vendor "Affandi Ahnaf Bahtiar"
   --copyright "© Affandi Ahnaf Bahtiar" --description "Fayles - musik tanpa iklan"
   --input desktop/build/bundle --main-jar fayles.jar --main-class app.fayles.DesktopMain
-  --icon desktop/fayles.ico --java-options "-Xmx512m" --java-options "-Dfile.encoding=UTF-8")
+  --icon desktop/fayles.ico --java-options "-Xmx512m" --java-options "-Dfile.encoding=UTF-8" --java-options "-Dfayles.ver=$VER")
 
 echo "== Versi portable"
 jpackage --type app-image --dest out "${COMMON[@]}"

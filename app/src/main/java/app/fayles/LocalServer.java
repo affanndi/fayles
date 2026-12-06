@@ -32,6 +32,8 @@ final class LocalServer {
     private final ServerSocket ss;
     private final ExecutorService pool = Executors.newCachedThreadPool();
     static volatile boolean desktop;
+    /** Khusus versi PC: pembaruan otomatis & menutup proses lama (diisi oleh DesktopMain). */
+    static volatile java.util.function.Function<String, String> deskHook;
     static volatile long lastHit = System.currentTimeMillis();
     final int port;
     final String token;
@@ -126,6 +128,7 @@ final class LocalServer {
             Map<String, String> q = query(qs);
             lastHit = System.currentTimeMillis();
             try {
+                if (desktop && deskHook != null && (ep.equals("deskupd") || ep.equals("quit"))) { json(out, 200, deskHook.apply(ep + "|" + parts[0])); return; }
                 if (ep.equals("ping") && desktop) { json(out, 200, "{\"app\":\"fayles\",\"desktop\":true}"); return; }
                 if (ep.equals("qrdecode") && parts[0].equals("POST")) {
                     int len = 0;

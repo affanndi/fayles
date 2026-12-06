@@ -66,7 +66,7 @@ function rateOk_(name, max) {
 
 function json_(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
 
-const NOLOCK = ['hb', 'social', 'user_search', 'user_profile', 'chat_list', 'chat_get', 'chat_send', 'np_set', 'photos', 'notifs', 'inbox', 'chat_react', 'match', 'chat_prefs', 'chat_del'];
+const NOLOCK = ['hb', 'user_random', 'game_top', 'social', 'user_search', 'user_profile', 'chat_list', 'chat_get', 'chat_send', 'np_set', 'photos', 'notifs', 'inbox', 'chat_react', 'match', 'chat_prefs', 'chat_del'];
 
 function handle_(b) {
   switch (b.action) {
@@ -81,7 +81,8 @@ function handle_(b) {
     case 'profile': return profile_(b);
     case 'admin_users': case 'admin_badge': case 'admin_announce': case 'admin_mail': return admin_(b);
     case 'social': case 'user_search': case 'user_profile': case 'follow': case 'privacy': case 'np_set':
-    case 'chat_list': case 'chat_get': case 'chat_send': case 'photos': case 'notifs': case 'friend_req': case 'req_answer': case 'inbox': case 'chat_react': case 'match': case 'chat_prefs': case 'chat_del': return social_(b);
+    case 'chat_list': case 'chat_get': case 'chat_send': case 'photos': case 'notifs': case 'friend_req': case 'req_answer': case 'inbox': case 'chat_react': case 'match': case 'chat_prefs': case 'chat_del':
+    case 'user_random': case 'game_score': case 'game_top': return social_(b);
     case 'admin_ban': case 'admin_official': case 'admin_feature': case 'admin_live': case 'admin_broadcast': case 'admin_edit': case 'admin_delete': case 'admin_report': case 'admin_push': return admin_(b);
     case 'hb': return hb_(b);
     case 'admin_active': return adminActive_(b);
@@ -513,6 +514,21 @@ function pub_(u, me, extra) {
   return Object.assign(o, extra || {});
 }
 
+function gameTop_(me, myBest) {
+  const c = CacheService.getScriptCache();
+  let all = JSON.parse(c.get('gtop') || 'null');
+  if (!all) {
+    const v = sheet_('Tebak Lagu', ['ID', 'Skor terbaik', 'Jumlah main', 'Skor terakhir', 'Waktu']).getDataRange().getValues().slice(1);
+    const byId = {}; allUsers_().forEach(u => { if (u.v[12] && !u.v[15]) byId[String(u.v[12])] = u; });
+    all = v.filter(r => byId[String(r[0])]).map(r => ({ id: String(r[0]), best: Number(r[1] || 0), games: Number(r[2] || 0) }))
+      .sort((a, z) => z.best - a.best || z.games - a.games)
+      .map(r => { const u = byId[r.id]; return { uid: r.id, name: u.v[1], pv: pv_(u.v[6]), badges: badgesOf_(u, u.v[2]), best: r.best, games: r.games }; });
+    c.put('gtop', JSON.stringify(all.slice(0, 300)), 120);
+  }
+  const rank = all.findIndex(r => r.uid === me);
+  return { ok: true, top: all.slice(0, 50), me: rank >= 0 ? Object.assign({ rank: rank + 1 }, all[rank]) : (myBest != null ? { rank: 0, best: myBest } : null), total: all.length };
+}
+
 function npOf_(u) {
   if (u.v[13] || u.v[14] === false || u.v[14] === 'FALSE') return null;
   const raw = CacheService.getScriptCache().get('np:' + uidOf_(u));
@@ -567,6 +583,27 @@ function social_(b) {
       if (!b.on) { const pr = pendingReq_(me, id, 'follow'); if (pr > 0) reqs_().getRange(pr, 5).setValue('dibatalkan'); }
       return { ok: true, following: !!b.on };
     }
+    case 'user_random': {
+      // Cari teman acak: semua pengguna Fayles (kecuali diblokir, diri sendiri, dan yang sudah diikuti) diacak.
+      const pool = allUsers_().filter(u => !u.v[15] && String(u.v[12]) && String(u.v[12]) !== me && myFollowing.indexOf(String(u.v[12])) < 0);
+      for (let i = pool.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); const t = pool[i]; pool[i] = pool[j]; pool[j] = t; }
+      pool.sort((a, c) => (npOf_(c) ? 1 : 0) - (npOf_(a) ? 1 : 0)); // yang sedang mendengarkan tampil duluan
+      return { ok: true, users: pool.slice(0, 15).map(u => pub_(u, me, { following: false, np: npOf_(u), followers: followersOf(uidOf_(u)) })) };
+    }
+    case 'game_score': {
+      // Skor Tebak Lagu: 5 ronde × maks 400 poin.
+      const score = Math.floor(Number(b.score || 0));
+      if (!(score >= 0 && score <= 2000)) return { ok: false, message: 'Skor tidak valid.' };
+      const sh = sheet_('Tebak Lagu', ['ID', 'Skor terbaik', 'Jumlah main', 'Skor terakhir', 'Waktu']), v = sh.getDataRange().getValues();
+      let row = -1;
+      for (let i = 1; i < v.length; i++) if (String(v[i][0]) === me) { row = i + 1; break; }
+      let best = score;
+      if (row > 0) { best = Math.max(Number(v[row - 1][1] || 0), score); sh.getRange(row, 2, 1, 4).setValues([[best, Number(v[row - 1][2] || 0) + 1, score, new Date()]]); }
+      else sh.appendRow([me, score, 1, score, new Date()]);
+      CacheService.getScriptCache().remove('gtop');
+      return gameTop_(me, best);
+    }
+    case 'game_top': return gameTop_(me);
     case 'user_search': {
       const q = String(b.q || '').trim().toLowerCase();
       if (q.length < 2) return { ok: true, users: [] };
