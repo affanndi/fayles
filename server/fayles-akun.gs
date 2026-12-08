@@ -148,7 +148,10 @@ const findUser_ = email => findRow_(users_(), 2, email);
 
 function byToken_(token) {
   if (!token) return null;
-  const a = findRow_(auth_(), 3, String(token));
+  const t = String(token);
+  const v = auth_().getDataRange().getValues();
+  let a = null;
+  for (let i = 1; i < v.length; i++) if (String(v[i][3]).split(' ').indexOf(t) >= 0) { a = { row: i + 1, v: v[i] }; break; }
   if (!a) return null;
   const u = findUser_(a.v[0]);
   return { a: a, u: u, email: a.v[0], name: u ? u.v[1] : '' };
@@ -203,8 +206,10 @@ function login_(b) {
   }
   const ub = findUser_(email);
   if (ub && ub.v[15]) return { ok: false, code: 'BANNED', message: 'Akun ini diblokir oleh pengelola Fayles.' };
-  let token = a.v[3];
-  if (!token) { token = token_(); auth_().getRange(a.row, 4).setValue(token); }
+  // Maks 3 perangkat masuk bersamaan (HP, PC, dll). Perangkat ke-4 menggantikan sesi tertua.
+  const token = token_();
+  const toks = [token].concat(String(a.v[3] || '').split(' ').filter(Boolean)).slice(0, 3);
+  auth_().getRange(a.row, 4).setValue(toks.join(' '));
   auth_().getRange(a.row, 8).setValue(0);
   const u = findUser_(email);
   if (u) users_().getRange(u.row, 4, 1, 2).setValues([[new Date(), Number(u.v[4] || 0) + 1]]);
@@ -408,7 +413,7 @@ function load_(b) {
 
 function logout_(b) {
   const s = byToken_(b.token);
-  if (s) auth_().getRange(s.a.row, 4).setValue('');
+  if (s) auth_().getRange(s.a.row, 4).setValue(String(s.a.v[3] || '').split(' ').filter(x => x && x !== String(b.token)).join(' '));
   return { ok: true };
 }
 

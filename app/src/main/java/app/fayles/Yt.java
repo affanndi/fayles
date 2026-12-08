@@ -497,11 +497,11 @@ final class Yt {
         while (i < lines.size()) {
             StringBuilder sb = new StringBuilder();
             int start = i;
-            while (i < lines.size() && (sb.length() == 0 || sb.length() + lines.get(i).length() < 1800)) { if (i > start) sb.append('\n'); sb.append(lines.get(i)); i++; }
+            while (i < lines.size() && (sb.length() == 0 || sb.length() + lines.get(i).length() < 1400)) { if (i > start) sb.append('\n'); sb.append(lines.get(i)); i++; }
             Map<String, String> h = new HashMap<>();
-            h.put("Content-Type", "application/x-www-form-urlencoded;charset=UTF-8");
-            String s = http("POST", "https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&dt=t&tl=" + java.net.URLEncoder.encode(tl, "UTF-8"),
-                    "q=" + java.net.URLEncoder.encode(sb.toString(), "UTF-8"), h);
+            h.put("User-Agent", "Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120 Mobile Safari/537.36");
+            String s = http("GET", "https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&dt=t&ie=UTF-8&oe=UTF-8&tl=" + java.net.URLEncoder.encode(tl, "UTF-8")
+                    + "&q=" + java.net.URLEncoder.encode(sb.toString(), "UTF-8"), null, h);
             if (s == null) return null;
             JSONArray a = new JSONArray(s);
             StringBuilder t = new StringBuilder();

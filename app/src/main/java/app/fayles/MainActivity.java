@@ -618,7 +618,13 @@ public class MainActivity extends Activity {
         @JavascriptInterface public String cacheInfo() {
             long c = dirSize(getCacheDir());
             java.io.File wv = new java.io.File(getApplicationInfo().dataDir, "app_webview");
-            return "{\"cache\":" + c + ",\"web\":" + dirSize(new java.io.File(wv, "Default/HTTP Cache")) + "}";
+            android.os.StatFs fs = new android.os.StatFs(getFilesDir().getAbsolutePath());
+            long tot = (long) fs.getBlockCount() * fs.getBlockSize(), free = (long) fs.getAvailableBlocks() * fs.getBlockSize();
+            try { org.json.JSONObject o = new org.json.JSONObject();
+                o.put("cache", c).put("web", dirSize(new java.io.File(wv, "Default/HTTP Cache"))).put("total", tot).put("free", free)
+                 .put("app", dirSize(new java.io.File(getApplicationInfo().dataDir))).put("model", android.os.Build.MANUFACTURER + " " + android.os.Build.MODEL)
+                 .put("android", android.os.Build.VERSION.RELEASE).put("sdk", android.os.Build.VERSION.SDK_INT);
+                return o.toString(); } catch (Exception e) { return "{\"cache\":" + c + "}"; }
         }
 
         @JavascriptInterface public void clearCache() {
