@@ -35,6 +35,7 @@ final class LocalServer {
     static volatile boolean desktop;
     /** Khusus versi PC: pembaruan otomatis & menutup proses lama (diisi oleh DesktopMain). */
     static volatile java.util.function.Function<String, String> deskHook;
+    static volatile java.util.function.Function<String, String> discordHook;
     static volatile long lastHit = System.currentTimeMillis();
     final int port;
     final String token;
@@ -133,6 +134,16 @@ final class LocalServer {
             try {
                 if (desktop && deskHook != null && (ep.equals("deskupd") || ep.equals("quit"))) { json(out, 200, deskHook.apply(ep + "|" + parts[0])); return; }
                 if (ep.equals("ping") && desktop) { json(out, 200, "{\"app\":\"fayles\",\"desktop\":true}"); return; }
+                if (ep.equals("discord") && parts[0].equals("POST") && desktop && discordHook != null) {
+                    int len = 0;
+                    try { len = Integer.parseInt(Yt.dflt(h, "content-length", "0")); } catch (Exception ignored) { }
+                    if (len <= 0 || len > 20_000) { json(out, 400, "{\"ok\":false}"); return; }
+                    byte[] body = new byte[len];
+                    int got = 0;
+                    while (got < len) { int n = in.read(body, got, len - got); if (n < 0) break; got += n; }
+                    json(out, 200, discordHook.apply(new String(body, 0, got, StandardCharsets.UTF_8)));
+                    return;
+                }
                 if (ep.equals("translate") && parts[0].equals("POST")) {
                     int len = 0;
                     try { len = Integer.parseInt(Yt.dflt(h, "content-length", "0")); } catch (Exception ignored) { }

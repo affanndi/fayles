@@ -54,6 +54,7 @@ sourceSets {
             include 'app/fayles/Np.java'
             include 'app/fayles/LocalServer.java'
             include 'app/fayles/Config.java'
+            include 'app/fayles/Discord.java'
         }
         resources {
             srcDirs = ['../app/src/main']

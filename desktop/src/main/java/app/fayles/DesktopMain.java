@@ -97,6 +97,7 @@ public final class DesktopMain {
         String url = server.base();
         Files.write(urlFile.toPath(), (url + "\n" + VER).getBytes(StandardCharsets.UTF_8));
         LocalServer.deskHook = DesktopMain::hook;
+        LocalServer.discordHook = Discord::update;
 
         Process p = openWindow(url, dir, true);
         if (p != null) {

@@ -19,6 +19,9 @@ import java.util.regex.Pattern;
 final class Config {
     private Config() { }
 
+    /** Application ID Discord (diisi di config.json: "discordAppId"). */
+    static volatile String DISCORD_ID = "";
+
     static void load(Context ctx) {
         SharedPreferences sp = ctx.getSharedPreferences("fayles_config", Context.MODE_PRIVATE);
         apply(sp.getString("json", null));
@@ -58,6 +61,8 @@ final class Config {
             JSONObject j = new JSONObject(s);
             String w = j.optString("webRemixVersion", "");
             if (!w.isEmpty()) Yt.WEB_VER = w;
+            String dc = j.optString("discordAppId", "").replaceAll("\\D", "");
+            if (!dc.isEmpty()) DISCORD_ID = dc;
             String acc = j.optString("accountApi", "");
             if (acc.startsWith("https://script.google.com/")) Yt.ACCOUNT_API = acc;
             String p = j.optString("searchSongsParams", "");
