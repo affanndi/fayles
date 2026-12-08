@@ -467,6 +467,53 @@ final class Yt {
     }
 
     /** Baca kode QR dari gambar (piksel abu-abu dari tampilan). Dipakai untuk "scan QR dari galeri". */
+    /** Terjemahan lirik per baris (Google Translate gtx). Lirik berbahasa Indonesia diterjemahkan ke Inggris. */
+    static JSONObject translate(String body) {
+        JSONObject res = new JSONObject();
+        try {
+            JSONObject in = new JSONObject(body);
+            JSONArray src = in.getJSONArray("lines");
+            String tl = in.optString("tl", "id");
+            java.util.List<String> lines = new java.util.ArrayList<>();
+            for (int i = 0; i < src.length() && i < 400; i++) lines.add(src.optString(i, "").replace("\n", " "));
+            String[] first = gtx(lines, tl);
+            if (first == null) return res.put("ok", false);
+            String lang = first[0];
+            String[] tr = first;
+            if (lang.equalsIgnoreCase(tl)) { tl = tl.equals("en") ? "id" : "en"; tr = gtx(lines, tl); if (tr == null) return res.put("ok", false); }
+            JSONArray outArr = new JSONArray();
+            for (int i = 1; i < tr.length; i++) outArr.put(tr[i]);
+            return res.put("ok", true).put("src", lang).put("tl", tl).put("lines", outArr);
+        } catch (Exception e) {
+            try { return res.put("ok", false); } catch (Exception ignored) { return res; }
+        }
+    }
+
+    /** Hasil: [bahasa sumber, baris1, baris2, ...] */
+    private static String[] gtx(java.util.List<String> lines, String tl) throws Exception {
+        String[] out = new String[lines.size() + 1];
+        out[0] = "";
+        int i = 0;
+        while (i < lines.size()) {
+            StringBuilder sb = new StringBuilder();
+            int start = i;
+            while (i < lines.size() && (sb.length() == 0 || sb.length() + lines.get(i).length() < 1800)) { if (i > start) sb.append('\n'); sb.append(lines.get(i)); i++; }
+            Map<String, String> h = new HashMap<>();
+            h.put("Content-Type", "application/x-www-form-urlencoded;charset=UTF-8");
+            String s = http("POST", "https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&dt=t&tl=" + java.net.URLEncoder.encode(tl, "UTF-8"),
+                    "q=" + java.net.URLEncoder.encode(sb.toString(), "UTF-8"), h);
+            if (s == null) return null;
+            JSONArray a = new JSONArray(s);
+            StringBuilder t = new StringBuilder();
+            JSONArray segs = a.optJSONArray(0);
+            if (segs != null) for (int k = 0; k < segs.length(); k++) { JSONArray g = segs.optJSONArray(k); if (g != null && !g.isNull(0)) t.append(g.optString(0, "")); }
+            if (out[0].isEmpty()) out[0] = a.optString(2, "");
+            String[] parts = t.toString().split("\n", -1);
+            for (int k = 0; k < i - start; k++) out[start + k + 1] = k < parts.length ? parts[k].trim() : "";
+        }
+        return out;
+    }
+
     static JSONObject qrDecode(String body) {
         try {
             JSONObject j = new JSONObject(body);

@@ -591,9 +591,9 @@ function social_(b) {
       return { ok: true, users: pool.slice(0, 15).map(u => pub_(u, me, { following: false, np: npOf_(u), followers: followersOf(uidOf_(u)) })) };
     }
     case 'game_score': {
-      // Skor Tebak Lagu: 5 ronde × maks 400 poin.
+      // Skor Tebak Lagu: tanpa batas ronde (3 nyawa), maks 400 poin per ronde.
       const score = Math.floor(Number(b.score || 0));
-      if (!(score >= 0 && score <= 2000)) return { ok: false, message: 'Skor tidak valid.' };
+      if (!(score >= 0 && score <= 1000000)) return { ok: false, message: 'Skor tidak valid.' };
       const sh = sheet_('Tebak Lagu', ['ID', 'Skor terbaik', 'Jumlah main', 'Skor terakhir', 'Waktu']), v = sh.getDataRange().getValues();
       let row = -1;
       for (let i = 1; i < v.length; i++) if (String(v[i][0]) === me) { row = i + 1; break; }

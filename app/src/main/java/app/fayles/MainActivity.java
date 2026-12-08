@@ -66,6 +66,22 @@ public class MainActivity extends Activity {
 
     private FrameLayout root;
     private WebView ui, ytLogin;
+
+    static long dirSize(java.io.File f) {
+        if (f == null || !f.exists()) return 0;
+        if (f.isFile()) return f.length();
+        long n = 0;
+        java.io.File[] fs = f.listFiles();
+        if (fs != null) for (java.io.File x : fs) n += dirSize(x);
+        return n;
+    }
+
+    static void delTree(java.io.File f, boolean self) {
+        if (f == null || !f.exists()) return;
+        java.io.File[] fs = f.listFiles();
+        if (fs != null) for (java.io.File x : fs) delTree(x, true);
+        if (self) f.delete();
+    }
     private LinearLayout ytBox;
     private ValueCallback<Uri[]> fileCb;
     private MediaController controller;
@@ -599,6 +615,18 @@ public class MainActivity extends Activity {
         }
         @JavascriptInterface public void setSpeed(float s) { main.post(() -> { if (controller != null) controller.setPlaybackSpeed(Math.max(0.5f, Math.min(2f, s))); }); }
         @JavascriptInterface public String takeOpen() { String o = pendingOpen; pendingOpen = null; return o; }
+        @JavascriptInterface public String cacheInfo() {
+            long c = dirSize(getCacheDir());
+            java.io.File wv = new java.io.File(getApplicationInfo().dataDir, "app_webview");
+            return "{\"cache\":" + c + ",\"web\":" + dirSize(new java.io.File(wv, "Default/HTTP Cache")) + "}";
+        }
+
+        @JavascriptInterface public void clearCache() {
+            Yt.cache.clear();
+            delTree(getCacheDir(), false);
+            main.post(() -> { try { if (ui != null) ui.clearCache(true); } catch (Exception ignored) { } });
+        }
+
         @JavascriptInterface public boolean canRemoveBg() { return android.os.Build.VERSION.SDK_INT >= 24; }
 
         @JavascriptInterface public void removeBg(String id, String dataUrl) {

@@ -5,6 +5,7 @@ import android.content.Context;
 import org.json.JSONObject;
 
 import java.io.BufferedInputStream;
+import java.io.File;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
@@ -41,6 +42,8 @@ final class LocalServer {
 
     LocalServer(Context c) throws IOException {
         ctx = c.getApplicationContext();
+        offDir = new File(ctx.getFilesDir(), "offline");
+        offDir.mkdirs();
         // Port tetap supaya penyimpanan halaman tidak hilang setiap aplikasi dibuka.
         ServerSocket s = null;
         for (int p = 47321; p < 47341 && s == null; p++) {
@@ -130,6 +133,16 @@ final class LocalServer {
             try {
                 if (desktop && deskHook != null && (ep.equals("deskupd") || ep.equals("quit"))) { json(out, 200, deskHook.apply(ep + "|" + parts[0])); return; }
                 if (ep.equals("ping") && desktop) { json(out, 200, "{\"app\":\"fayles\",\"desktop\":true}"); return; }
+                if (ep.equals("translate") && parts[0].equals("POST")) {
+                    int len = 0;
+                    try { len = Integer.parseInt(Yt.dflt(h, "content-length", "0")); } catch (Exception ignored) { }
+                    if (len <= 0 || len > 200_000) { json(out, 400, "{\"ok\":false}"); return; }
+                    byte[] body = new byte[len];
+                    int got = 0;
+                    while (got < len) { int n = in.read(body, got, len - got); if (n < 0) break; got += n; }
+                    json(out, 200, Yt.translate(new String(body, 0, got, StandardCharsets.UTF_8)).toString());
+                    return;
+                }
                 if (ep.equals("qrdecode") && parts[0].equals("POST")) {
                     int len = 0;
                     try { len = Integer.parseInt(Yt.dflt(h, "content-length", "0")); } catch (Exception ignored) { }
@@ -151,6 +164,9 @@ final class LocalServer {
                     return;
                 }
                 if (ep.equals("stream")) { stream(out, q.get("id"), h.get("range")); return; }
+                if (ep.equals("dl")) { json(out, 200, dlStart(q.get("id"))); return; }
+                if (ep.equals("dlstat")) { json(out, 200, dlStat()); return; }
+                if (ep.equals("dldel")) { dlDel(q.get("id"), "1".equals(q.get("all"))); json(out, 200, dlStat()); return; }
                 if (ep.equals("img")) { img(out, q.get("u")); return; }
                 Object r = Yt.route(ep, q);
                 if (r == null) json(out, 404, "{\"error\":\"tidak ditemukan\"}");
@@ -200,8 +216,124 @@ final class LocalServer {
         return c;
     }
 
+    /* ---------- Unduhan offline ---------- */
+    static volatile File offDir;
+    static final Map<String, Integer> dlProg = new java.util.concurrent.ConcurrentHashMap<>();
+    static final Map<String, String> dlErr = new java.util.concurrent.ConcurrentHashMap<>();
+
+    static File offFile(String id) {
+        if (offDir == null || id == null || !id.matches("[\\w-]{11}")) return null;
+        for (String ext : new String[]{"m4a", "webm"}) { File f = new File(offDir, id + "." + ext); if (f.isFile() && f.length() > 0) return f; }
+        return null;
+    }
+
+    private static String dlStart(String id) throws Exception {
+        if (id == null || !id.matches("[\\w-]{11}")) return "{\"ok\":false}";
+        if (offFile(id) != null) return "{\"ok\":true,\"done\":true}";
+        if (!dlProg.containsKey(id)) {
+            dlProg.put(id, 0);
+            dlErr.remove(id);
+            Thread t = new Thread(() -> download(id), "fayles-dl");
+            t.setDaemon(true);
+            t.start();
+        }
+        return "{\"ok\":true,\"pct\":" + (dlProg.get(id) == null ? 0 : dlProg.get(id)) + "}";
+    }
+
+    private static void download(String id) {
+        File tmp = new File(offDir, id + ".part");
+        try {
+            Yt.Stream st = resolveAny(id);
+            long pos = 0, total = -1;
+            final long CH = 1 << 20;
+            boolean retried = false;
+            try (java.io.FileOutputStream fo = new java.io.FileOutputStream(tmp)) {
+                while (total < 0 || pos < total) {
+                    HttpURLConnection c = open(st, "bytes=" + pos + "-" + (pos + CH - 1));
+                    int code = c.getResponseCode();
+                    if (code == 403 && !retried) { c.disconnect(); Yt.cache.remove(id); Np.forget(id); st = resolveAny(id); retried = true; continue; }
+                    if (code != 200 && code != 206) { c.disconnect(); throw new IOException("HTTP " + code); }
+                    if (code == 206) {
+                        String cr = c.getHeaderField("Content-Range");
+                        if (cr != null && cr.contains("/")) try { total = Long.parseLong(cr.substring(cr.indexOf('/') + 1).trim()); } catch (Exception ignored) { }
+                    } else { try { total = Long.parseLong(c.getHeaderField("Content-Length")); } catch (Exception ignored) { total = -1; } }
+                    long got = 0;
+                    try (InputStream in = c.getInputStream()) {
+                        byte[] buf = new byte[65536];
+                        int n;
+                        while ((n = in.read(buf)) > 0) { fo.write(buf, 0, n); got += n; pos += n; if (total > 0) dlProg.put(id, (int) Math.min(99, pos * 100 / total)); }
+                    }
+                    c.disconnect();
+                    if (code == 200) { total = pos; break; }
+                    if (got == 0) throw new IOException("Unduhan terhenti");
+                }
+            }
+            if (pos < 10_000) throw new IOException("File terlalu kecil");
+            String ext = st.mime != null && st.mime.contains("webm") ? "webm" : "m4a";
+            File dst = new File(offDir, id + "." + ext);
+            if (!tmp.renameTo(dst)) throw new IOException("Gagal menyimpan");
+        } catch (Exception e) {
+            tmp.delete();
+            dlErr.put(id, String.valueOf(e.getMessage()));
+        } finally {
+            dlProg.remove(id);
+        }
+    }
+
+    private static String dlStat() throws Exception {
+        org.json.JSONObject o = new org.json.JSONObject(), prog = new org.json.JSONObject(), err = new org.json.JSONObject();
+        org.json.JSONArray files = new org.json.JSONArray();
+        long size = 0;
+        for (Map.Entry<String, Integer> e : dlProg.entrySet()) prog.put(e.getKey(), e.getValue());
+        for (Map.Entry<String, String> e : dlErr.entrySet()) err.put(e.getKey(), e.getValue());
+        File[] fs = offDir == null ? null : offDir.listFiles();
+        if (fs != null) for (File f : fs) {
+            String n = f.getName();
+            if (n.endsWith(".part")) continue;
+            int dot = n.lastIndexOf('.');
+            if (dot != 11) continue;
+            files.put(new org.json.JSONObject().put("id", n.substring(0, dot)).put("size", f.length()));
+            size += f.length();
+        }
+        return o.put("ok", true).put("prog", prog).put("err", err).put("files", files).put("size", size).toString();
+    }
+
+    private static void dlDel(String id, boolean all) {
+        File[] fs = offDir == null ? null : offDir.listFiles();
+        if (fs == null) return;
+        for (File f : fs) if (all || (id != null && f.getName().startsWith(id + "."))) f.delete();
+        if (all) dlErr.clear(); else if (id != null) dlErr.remove(id);
+    }
+
+    /** Kirim file offline dengan dukungan Range (untuk pemutar web, PC & Tebak Lagu). */
+    private static void serveFile(OutputStream out, File f, String range) throws IOException {
+        long len = f.length(), a = 0, b = len - 1;
+        boolean part = false;
+        if (range != null && range.startsWith("bytes=")) {
+            try {
+                String[] r = range.substring(6).split("-", 2);
+                if (!r[0].isEmpty()) a = Long.parseLong(r[0].trim());
+                if (r.length > 1 && !r[1].trim().isEmpty()) b = Math.min(len - 1, Long.parseLong(r[1].trim()));
+                part = true;
+            } catch (Exception ignored) { a = 0; b = len - 1; }
+        }
+        if (a > b || a >= len) { a = 0; b = len - 1; part = false; }
+        String mime = f.getName().endsWith(".webm") ? "audio/webm" : "audio/mp4";
+        String head = "HTTP/1.1 " + (part ? "206 Partial Content" : "200 OK") + "\r\nContent-Type: " + mime + "\r\nAccept-Ranges: bytes\r\nCache-Control: no-store\r\nConnection: close\r\nContent-Length: " + (b - a + 1)
+                + (part ? "\r\nContent-Range: bytes " + a + "-" + b + "/" + len : "") + "\r\n\r\n";
+        out.write(head.getBytes(StandardCharsets.ISO_8859_1));
+        try (java.io.RandomAccessFile raf = new java.io.RandomAccessFile(f, "r")) {
+            raf.seek(a);
+            byte[] buf = new byte[65536];
+            long left = b - a + 1;
+            while (left > 0) { int n = raf.read(buf, 0, (int) Math.min(buf.length, left)); if (n < 0) break; out.write(buf, 0, n); left -= n; }
+        }
+        out.flush();
+    }
+
     private static void stream(OutputStream out, String id, String range) throws Exception {
         if (id == null || !id.matches("[\\w-]{11}")) { json(out, 400, "{\"error\":\"id tidak valid\"}"); return; }
+        { File off = offFile(id); if (off != null) { serveFile(out, off, range); return; } }
         Yt.Stream st = resolveAny(id);
         HttpURLConnection c = open(st, range);
         int code = c.getResponseCode();

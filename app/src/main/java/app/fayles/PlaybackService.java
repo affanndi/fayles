@@ -58,6 +58,13 @@ public class PlaybackService extends MediaSessionService {
     private static long lastNotifCheck = 0;
     private static long itemMs = 0;
 
+    private java.io.File offlineFile(String id) {
+        if (id == null || !id.matches("[\\w-]{11}")) return null;
+        java.io.File dir = new java.io.File(getFilesDir(), "offline");
+        for (String ext : new String[]{"m4a", "webm"}) { java.io.File f = new java.io.File(dir, id + "." + ext); if (f.isFile() && f.length() > 0) return f; }
+        return null;
+    }
+
     @Override
     public void onCreate() {
         super.onCreate();
@@ -66,12 +73,14 @@ public class PlaybackService extends MediaSessionService {
                 .setAllowCrossProtocolRedirects(true)
                 .setConnectTimeoutMs(15000)
                 .setReadTimeoutMs(30000);
-        ResolvingDataSource.Factory resolving = new ResolvingDataSource.Factory(http, new ResolvingDataSource.Resolver() {
+        ResolvingDataSource.Factory resolving = new ResolvingDataSource.Factory(new androidx.media3.datasource.DefaultDataSource.Factory(this, http), new ResolvingDataSource.Resolver() {
             @Override
             public DataSpec resolveDataSpec(DataSpec spec) throws IOException {
                 Uri u = spec.uri;
                 if ("fayles".equals(u.getScheme())) {
                     String id = u.getLastPathSegment();
+                    java.io.File off = offlineFile(id);
+                    if (off != null) return spec.withUri(Uri.fromFile(off));
                     return spec.withUri(Uri.parse(Np.audioUrl(id)));
                 }
                 return spec;
