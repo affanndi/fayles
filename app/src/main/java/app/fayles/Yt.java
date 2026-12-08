@@ -570,10 +570,16 @@ final class Yt {
 
     // ---------- impor Spotify lewat link (tanpa login) ----------
     static JSONObject spotify(String link) throws Exception {
-        java.util.regex.Matcher m = Pattern.compile("(playlist|album|track)[/:]([A-Za-z0-9]{10,})").matcher(link);
-        if (!m.find()) throw new IOException("Link Spotify tidak dikenali");
         Map<String, String> h = new HashMap<>();
         h.put("User-Agent", UA);
+        Pattern idp = Pattern.compile("(playlist|album|track|artist|show|episode)[/:]([A-Za-z0-9]{10,})");
+        java.util.regex.Matcher m = idp.matcher(link);
+        if (!m.find() && (link.contains("spotify.link") || link.contains("spoti.fi") || link.contains("spotify.app.link"))) {
+            // link pendek: ambil halaman tujuan lalu cari id-nya
+            String sh = http("GET", link.trim(), null, h);
+            m = idp.matcher(sh == null ? "" : sh.replace("\\/", "/"));
+            if (!m.find()) throw new IOException("Link pendek Spotify tidak bisa dibuka");
+        } else { m = idp.matcher(link); if (!m.find()) throw new IOException("Link Spotify tidak dikenali"); }
         h.put("Accept-Language", "id-ID,id;q=0.9,en;q=0.8");
         String html = http("GET", "https://open.spotify.com/embed/" + m.group(1) + "/" + m.group(2), null, h);
         if (html == null) throw new IOException("Playlist tidak ditemukan atau privat");

@@ -70,7 +70,9 @@ const NOLOCK = ['hb', 'user_random', 'game_top', 'social', 'user_search', 'user_
 
 function handle_(b) {
   switch (b.action) {
-    case 'register': return register_(b);
+    case 'register': return register_(Object.assign({}, b, { _admin: false }));
+    case 'reg_code': return regCode_(b);
+    case 'admin_create': return adminCreate_(b);
     case 'login': return login_(b);
     case 'forgot': return forgot_(b);
     case 'reset': return reset_(b);
@@ -170,10 +172,40 @@ const validEmail_ = e => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(e);
 const validPass_ = p => typeof p === 'string' && p.length >= 8 && /[A-Za-z]/.test(p) && /\d/.test(p);
 
 // ---------- aksi ----------
+const googleMail_ = e => /@(gmail|googlemail)\.com$/.test(e);
+// Kode verifikasi pendaftaran: memastikan email benar-benar ada & milik pendaftar.
+function regCode_(b) {
+  const email = norm_(b.email);
+  if (!validEmail_(email)) return { ok: false, code: 'EMAIL', message: 'Format email tidak valid.' };
+  if (!googleMail_(email)) return { ok: false, code: 'GMAIL', message: 'Gunakan email Google (Gmail) yang aktif.' };
+  if (findAuth_(email)) return { ok: false, code: 'EXISTS', message: 'Email ini sudah terdaftar. Silakan masuk.' };
+  if (!rateOk_('regcode', 60)) return { ok: false, code: 'RATE', message: 'Sedang ramai. Coba lagi sebentar lagi.' };
+  const c = CacheService.getScriptCache(), k = 'rc:' + email;
+  if (c.get(k + ':t')) return { ok: true, sent: true, message: 'Kode sudah dikirim. Cek kotak masuk / spam.' };
+  const code = String(Math.floor(100000 + Math.random() * 900000));
+  c.put(k, code, 900); c.put(k + ':t', '1', 60);
+  sendMail_({ to: email, name: APP, subject: 'Kode verifikasi Fayles: ' + code,
+    htmlBody: mail_('Kode verifikasimu', 'Masukkan kode ini di aplikasi Fayles untuk membuat akun:<br><br><b style="font-size:28px;letter-spacing:6px">' + code + '</b><br><br>Berlaku 15 menit. Abaikan email ini kalau kamu tidak mendaftar.') });
+  return { ok: true, sent: true };
+}
+
+function adminCreate_(b) {
+  const s = byToken_(b.token);
+  if (!s || !isOwner_(s.email)) return { ok: false, code: 'FORBIDDEN', message: 'Khusus pemilik Fayles.' };
+  const r = register_({ name: b.name, email: b.email, password: b.password, device: 'Dibuat oleh admin', _admin: true });
+  return r.ok ? { ok: true, message: 'Akun ' + norm_(b.email) + ' dibuat.' } : r;
+}
+
 function register_(b) {
   const email = norm_(b.email), name = String(b.name || '').trim().slice(0, 60);
   if (!name) return { ok: false, code: 'NAME', message: 'Nama wajib diisi.' };
   if (!validEmail_(email)) return { ok: false, code: 'EMAIL', message: 'Format email tidak valid.' };
+  if (!b._admin) {
+    if (!googleMail_(email)) return { ok: false, code: 'GMAIL', message: 'Gunakan email Google (Gmail) yang aktif.' };
+    const c = CacheService.getScriptCache(), want = c.get('rc:' + email);
+    if (!want || String(b.code || '').trim() !== want) return { ok: false, code: 'CODE', message: 'Kode verifikasi salah atau kedaluwarsa.' };
+    c.remove('rc:' + email);
+  }
   if (!validPass_(b.password)) return { ok: false, code: 'WEAK', message: 'Sandi minimal 8 karakter dan berisi huruf serta angka.' };
   if (findAuth_(email)) return { ok: false, code: 'EXISTS', message: 'Email ini sudah terdaftar. Silakan masuk.' };
   if (!rateOk_('register', 40)) return { ok: false, code: 'RATE', message: 'Pendaftaran sedang ramai. Coba lagi sebentar lagi.' };
@@ -185,7 +217,7 @@ function register_(b) {
     if (off && nu) follows_().appendRow([uidOf_(nu), off, now]);
   } catch (e) { console.error(e); }
   try { notifyOwner_(name, email, now); } catch (e) { console.error(e); }
-  try {
+  if (!b._admin) try {
     sendMail_({
       to: email, name: APP, subject: 'Selamat datang di Fayles',
       htmlBody: mail_('Halo ' + esc_(name) + '!', 'Akun Fayles-mu sudah aktif. Selamat mendengarkan musik tanpa iklan.')

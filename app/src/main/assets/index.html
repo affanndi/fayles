@@ -172,6 +172,28 @@ body.lite .bg,body.lite .blob{display:none!important}
 .devc{margin:0 16px 6px;padding:14px 16px;border-radius:22px}.devc b{display:block;font-size:16px}.devc small{color:var(--mute);font-size:12.5px}
 .devbar{height:10px;border-radius:6px;background:var(--t2);overflow:hidden;margin:12px 0 8px}.devbar i{display:block;height:100%;background:linear-gradient(90deg,var(--acc),#ff6b8b);border-radius:6px}
 .devrow{display:flex;justify-content:space-between;gap:8px;font-size:12px;font-weight:700;color:var(--mute);flex-wrap:wrap}
+/* fokus lirik, tombol lirik, pencarian lagu */
+@media(max-width:899px){.np .pane{min-height:calc(100dvh - 30px)}.npin{scroll-snap-type:y proximity}.np .left,.np .pane{scroll-snap-align:start}}
+.lypick{max-height:50vh;overflow:auto;display:flex;flex-direction:column;gap:6px}.lypick label{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border-radius:14px;background:var(--t1);border:1px solid var(--line);font-weight:600;font-size:14px}
+.lyfab{position:sticky;bottom:0;z-index:3;display:flex;justify-content:center;gap:6px;flex-wrap:wrap;padding:10px 4px 4px;margin-top:6px;background:linear-gradient(transparent,var(--bg) 40%);order:9}
+.lyfab button{display:inline-flex;align-items:center;gap:5px;padding:8px 12px;border-radius:999px;font-size:12.5px;font-weight:700;background:var(--t1);border:1px solid var(--line);color:var(--ink)}.lyfab button svg{width:15px;height:15px}.lyfab button.on{background:var(--ink);color:var(--inv)}
+#pbody{display:flex;flex-direction:column}#pbody>.lyr{order:1}
+.qsf{display:flex;align-items:center;gap:8px;padding:10px 14px;border-radius:16px;background:var(--t1);border:1px solid var(--line);margin:4px 2px 8px}.qsf svg{width:18px;height:18px;color:var(--mute);flex:none}.qsf input{flex:1;border:0;background:none;color:var(--ink);font:inherit;outline:0}
+body.lite[data-ps=vinyl] .cover,body.lite[data-ps=cd] .cover{animation-duration:16s!important;animation-iteration-count:infinite!important}
+body.lite[data-ps=aura] .cover{animation-duration:6s!important;animation-iteration-count:infinite!important}
+body[data-ps=cd] .cover{border-radius:50%;width:84%;margin:10px auto;padding:9%;box-sizing:border-box;background:conic-gradient(from 0deg,#e8e8f0,#ffd1e8,#c9f2ff,#e7ffd1,#fff2c9,#e8e8f0);box-shadow:0 0 0 1px rgba(0,0,0,.1),0 26px 60px rgba(0,0,0,.35);animation:vspin 14s linear infinite;animation-play-state:paused}
+body.isplay[data-ps=cd] .cover{animation-play-state:running}
+@keyframes aura{0%{box-shadow:0 0 0 3px #ff4d6d,0 0 50px #ff4d6d}33%{box-shadow:0 0 0 3px #7c4dff,0 0 50px #7c4dff}66%{box-shadow:0 0 0 3px #00d4ff,0 0 50px #00d4ff}100%{box-shadow:0 0 0 3px #ff4d6d,0 0 50px #ff4d6d}}
+body[data-ps=aura] .cover{border-radius:30px;width:86%;margin:14px auto;animation:aura 6s linear infinite}
+body[data-ps=refleksi] .cover{width:74%;margin:8px auto 40px;border-radius:14px;-webkit-box-reflect:below 6px linear-gradient(transparent 55%,rgba(255,255,255,.28));transform:perspective(900px) rotateY(-8deg)}
+.stypv.ps-cd i{border-radius:50%;background:conic-gradient(#ffd1e8,#c9f2ff,#e7ffd1,#fff2c9,#ffd1e8)}.stypv.ps-aura i{box-shadow:0 0 0 2px #7c4dff,0 0 10px #7c4dff}.stypv.ps-refleksi i{left:13px;right:13px;transform:perspective(100px) rotateY(-10deg)}
+/* perbaikan gaya Google & Apple */
+body[data-skin] .tabs button svg,body[data-skin] .ib svg,body[data-skin] .acts svg{color:inherit;stroke:currentColor}
+body[data-skin=apple][data-ns=float] .tabs button{color:var(--mute)}body[data-skin=apple][data-ns=float] .tabs button.on{color:var(--acc)}
+body[data-skin=apple][data-ns=float] .mini{bottom:calc(86px + env(safe-area-inset-bottom));left:12px;right:12px;transform:none;width:auto;margin:0}
+body[data-skin=apple][data-ns=float] .mini.show{transform:none}
+body[data-skin=apple] #view{padding-bottom:180px}
+body[data-skin=material][data-ns=float] .tabs button.on{color:var(--acc)}
 /* gaya pemutar tambahan */
 body[data-ps=kaset] .cover{width:88%;margin:10px auto;border-radius:18px;border:16px solid #1c1c22;border-bottom-width:52px;box-shadow:0 0 0 2px #2e2e36,0 26px 60px rgba(0,0,0,.45);aspect-ratio:1/.92}
 body[data-ps=polaroid] .cover{width:84%;margin:12px auto;border-radius:4px;border:12px solid #fbfaf6;border-bottom-width:46px;transform:rotate(-2.5deg);box-shadow:0 22px 50px rgba(0,0,0,.35)}
@@ -289,7 +311,7 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:15px;heigh
 @keyframes pulse{50%{opacity:.6}}
 #rep{position:relative}
 #rep.one::after{content:"1";position:absolute;top:7px;right:6px;font-size:10px;font-weight:800;background:var(--acc);color:var(--onacc);border-radius:8px;padding:0 4px;line-height:14px}
-.acts{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:2px;margin-top:18px;padding:6px;border-radius:20px;max-width:100%;box-sizing:border-box}
+.acts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:2px;margin-top:18px;padding:6px;border-radius:20px;max-width:100%;box-sizing:border-box}
 .acts button{display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11px;font-weight:600;color:var(--mute);min-width:0;min-height:50px;padding:4px 0;justify-content:center;border-radius:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 @media(max-width:400px){.acts button{font-size:10px}}
 @media(max-width:340px){.acts button{font-size:0;gap:0;min-height:46px}.acts svg{width:21px;height:21px}}
@@ -413,7 +435,7 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:15px;heigh
 .lfctrl .ib svg{width:28px;height:28px}
 .lffs{display:flex;gap:4px}
 .lf .lftop,.lf .lfbot{display:none}
-.lf.ttl .lftop{display:flex;pointer-events:none}.lf.ttl .lftop .ib,.lf.ttl .lffs{display:none}
+.lf.ttl .lftop{display:flex;pointer-events:none}.lf.ttl .lftop .ib,.lf.ttl .lffs{display:none}.lf.ttl .lffs:has(.lyb){display:flex}.lf.ttl .lffs .ib:not(.lyb){display:none}.lf .lyb{pointer-events:auto;display:grid!important;color:#fff}
 .lf>.lfhint{position:absolute;left:50%;bottom:max(22px,env(safe-area-inset-bottom));transform:translateX(-50%);font-size:12.5px;padding:7px 14px;border-radius:99px;background:rgba(0,0,0,.35);color:rgba(255,255,255,.85);backdrop-filter:blur(10px);transition:opacity .6s;pointer-events:none;white-space:nowrap;z-index:2}
 .lfhint.off{opacity:0}
 .lf[data-al=center] .lfl p{text-align:center;transform-origin:center}
@@ -710,7 +732,7 @@ body.inchat .chd{border-radius:0 0 22px 22px;padding-top:max(10px,env(safe-area-
 <section id="np" class="np" aria-hidden="true" aria-label="Sedang diputar">
   <div class="npbg" id="npbg"></div>
   <div class="npin" id="npin">
-    <div class="nptop"><button class="ib" id="close" aria-label="Tutup"></button><div><small>SEDANG DIPUTAR</small><b id="nfrom">Fayles</b></div><span class="nr"><button class="ib lyb" data-lresync aria-label="Sinkron ulang lirik" title="Sinkron ulang lirik"></button><button class="ib lyb" data-ltr aria-label="Terjemahan lirik" title="Terjemahan lirik"></button><button class="ib" id="nmore" aria-label="Opsi"></button></span></div>
+    <div class="nptop"><button class="ib" id="close" aria-label="Tutup"></button><div><small>SEDANG DIPUTAR</small><b id="nfrom">Fayles</b></div><span class="nr"><button class="ib" id="nsleep" data-sleep aria-label="Timer tidur"></button><button class="ib" id="nmore" aria-label="Opsi pemutaran"></button></span></div>
     <div class="left">
       <img class="cover" id="ncov" alt="">
       <div class="meta"><div class="t"><h3 id="ntit">—</h3><p><span id="nart"></span><span class="q" id="nq">HQ</span></p></div><button class="ib like" id="nlike" data-like aria-label="Suka"></button></div>
@@ -750,7 +772,7 @@ const fmt=s=>{s=Math.max(0,Math.floor(s||0));const h=Math.floor(s/3600),m=Math.f
 const hash=s=>{let n=0;for(const c of String(s))n=(n*31+c.charCodeAt(0))%3600;return n};
 const NB=!!(window.FaylesNative&&FaylesNative.setQueue);
 const S0='fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"';
-const I={lyr2:'<path d="M4 5.5A2.5 2.5 0 0 1 6.5 3h11A2.5 2.5 0 0 1 20 5.5v8a2.5 2.5 0 0 1-2.5 2.5H10l-4.2 3.6a.5.5 0 0 1-.8-.4V16.4A2.5 2.5 0 0 1 4 14z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M8 8h8M8 11.5h5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>',qlist:'<path d="M4 6h11M4 11h11M4 16h7" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/><path d="M15 15.5v4.8l4-2.4z" fill="currentColor"/>',plsq:'<rect x="3.5" y="3.5" width="17" height="17" rx="4.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 8v8M8 12h8" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/>',tmr:'<circle cx="12" cy="13" r="7.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 9.5V13l2.4 1.6M9.5 3h5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>',trn:'<path d="M3.5 5h9M8 3v2m2.7 0c-.6 3.8-3.2 6.8-6.7 8.3M6 8.5c1.2 2 3 3.6 5 4.5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><path d="M12.5 20l3.5-9 3.5 9M13.8 17h4.4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>',rsync:'<path d="M20 11a8 8 0 0 0-14.5-4.5M4 13a8 8 0 0 0 14.5 4.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M5 3v4h4M19 21v-4h-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>',studio:'<path d="M4 18.5 9.5 5l2.4 6M14 9l6 9.5H8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><circle cx="17.5" cy="5.5" r="2" fill="currentColor"/>',img:'<rect x="3.5" y="4.5" width="17" height="15" rx="3" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="9" cy="10" r="1.8" fill="currentColor"/><path d="M4 17.5l4.6-4.4 3.4 3 3.2-3.1 4.8 4.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>',
+const I={eco:'<path d="M5 19c0-8 5-13 14-14-1 9-6 14-14 14z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M5 19l7-7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>',stor:'<rect x="3.5" y="4" width="17" height="6.5" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/><rect x="3.5" y="13.5" width="17" height="6.5" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="7" cy="7.25" r="1.1" fill="currentColor"/><circle cx="7" cy="16.75" r="1.1" fill="currentColor"/><path d="M11 7.25h6M11 16.75h6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>',hd:'<rect x="2.5" y="5" width="19" height="14" rx="3.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M7 9.5v5M7 12h3.2M10.2 9.5v5M13.5 9.5v5h1.6a2.5 2.5 0 0 0 0-5z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>',songs:'<circle cx="10.5" cy="10.5" r="5.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="m15 15 4.5 4.5" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/><path d="M9.5 8v4.2a1.4 1.4 0 1 1-1-1.3M9.5 8l2.6-.8" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>',lyr2:'<path d="M4 5.5A2.5 2.5 0 0 1 6.5 3h11A2.5 2.5 0 0 1 20 5.5v8a2.5 2.5 0 0 1-2.5 2.5H10l-4.2 3.6a.5.5 0 0 1-.8-.4V16.4A2.5 2.5 0 0 1 4 14z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M8 8h8M8 11.5h5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>',qlist:'<path d="M4 6h11M4 11h11M4 16h7" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/><path d="M15 15.5v4.8l4-2.4z" fill="currentColor"/>',plsq:'<rect x="3.5" y="3.5" width="17" height="17" rx="4.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 8v8M8 12h8" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/>',tmr:'<circle cx="12" cy="13" r="7.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 9.5V13l2.4 1.6M9.5 3h5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>',trn:'<path d="M3.5 5h9M8 3v2m2.7 0c-.6 3.8-3.2 6.8-6.7 8.3M6 8.5c1.2 2 3 3.6 5 4.5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><path d="M12.5 20l3.5-9 3.5 9M13.8 17h4.4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>',rsync:'<path d="M20 11a8 8 0 0 0-14.5-4.5M4 13a8 8 0 0 0 14.5 4.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M5 3v4h4M19 21v-4h-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>',studio:'<path d="M4 18.5 9.5 5l2.4 6M14 9l6 9.5H8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><circle cx="17.5" cy="5.5" r="2" fill="currentColor"/>',img:'<rect x="3.5" y="4.5" width="17" height="15" rx="3" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="9" cy="10" r="1.8" fill="currentColor"/><path d="M4 17.5l4.6-4.4 3.4 3 3.2-3.1 4.8 4.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>',
  logo:'<path d="M10.119,19.892C11.437,19.795 12.537,18.848 12.827,17.558C12.922,17.137 12.9,16.721 12.9,16.293C12.9,15.32 12.9,14.347 12.9,13.373C12.9,13.06 12.9,12.747 12.9,12.433C12.9,12.333 12.9,12.233 12.9,12.133C12.9,12.075 12.897,12.011 12.902,11.953C12.908,11.89 12.926,11.828 12.955,11.772C13.018,11.649 13.13,11.557 13.263,11.519C13.347,11.495 13.426,11.5 13.511,11.5C13.595,11.5 13.678,11.5 13.761,11.5C14.095,11.5 14.428,11.5 14.761,11.5C14.865,11.5 14.968,11.5 15.071,11.5C15.226,11.5 15.356,11.5 15.508,11.46C15.758,11.393 15.98,11.248 16.141,11.045C16.289,10.858 16.378,10.631 16.396,10.394C16.418,10.115 16.342,9.837 16.181,9.609C16.014,9.372 15.767,9.203 15.486,9.135C15.341,9.099 15.215,9.1 15.069,9.1C14.969,9.1 14.869,9.1 14.769,9.1C14.435,9.1 14.102,9.1 13.769,9.1C13.689,9.1 13.609,9.1 13.529,9.1C13.407,9.1 13.309,9.108 13.195,9.056C13.042,8.987 12.924,8.842 12.916,8.671C12.913,8.61 12.926,8.542 12.937,8.482C12.999,8.13 13.14,7.795 13.348,7.504C13.627,7.114 14.018,6.815 14.468,6.649C14.677,6.571 14.897,6.524 15.12,6.507C15.251,6.497 15.378,6.505 15.509,6.482C15.925,6.408 16.272,6.121 16.422,5.726C16.527,5.448 16.526,5.141 16.418,4.865C16.336,4.653 16.194,4.468 16.01,4.333C15.978,4.309 15.944,4.287 15.91,4.267C15.598,4.082 15.309,4.087 14.96,4.112C12.935,4.256 11.218,5.66 10.675,7.616C10.612,7.844 10.565,8.077 10.536,8.312C10.528,8.381 10.521,8.451 10.515,8.521C10.509,8.593 10.508,8.657 10.486,8.728C10.461,8.811 10.417,8.889 10.357,8.95C10.329,8.979 10.297,9.004 10.263,9.025C10.126,9.11 10.01,9.1 9.857,9.1C9.77,9.1 9.684,9.1 9.597,9.1C9.214,9.1 8.83,9.1 8.447,9.1C8.29,9.1 8.134,9.1 7.977,9.1C7.853,9.1 7.731,9.096 7.608,9.115C7.091,9.199 6.687,9.61 6.612,10.129C6.556,10.522 6.698,10.919 6.992,11.187C7.143,11.324 7.327,11.421 7.526,11.468C7.669,11.502 7.797,11.5 7.943,11.5C8.06,11.5 8.176,11.5 8.293,11.5C8.676,11.5 9.06,11.5 9.443,11.5C9.573,11.5 9.703,11.5 9.833,11.5C9.923,11.5 10.025,11.493 10.112,11.513C10.313,11.559 10.465,11.724 10.495,11.928C10.505,11.997 10.5,12.077 10.5,12.148C10.5,12.264 10.5,12.381 10.5,12.498C10.5,12.648 10.5,12.798 10.5,12.948C10.5,13.08 10.509,13.216 10.475,13.346C10.391,13.66 10.121,13.84 9.813,13.893C9.699,13.913 9.581,13.915 9.465,13.932C9.198,13.971 8.936,14.046 8.689,14.155C8.288,14.332 7.93,14.595 7.642,14.925C6.366,16.384 6.79,18.657 8.507,19.557C9.002,19.816 9.562,19.933 10.119,19.892Z" fill="currentColor"/>',
  play:'<path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.4-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z" fill="currentColor"/>',
  pause:'<rect x="6.5" y="5" width="4" height="14" rx="1.4" fill="currentColor"/><rect x="13.5" y="5" width="4" height="14" rx="1.4" fill="currentColor"/>',
@@ -843,7 +865,7 @@ const L={},C={};let lc=0;
 const reg=l=>{const k='l'+(lc++);L[k]=l;return k}, regC=c=>{const k='c'+(lc++);C[k]=c;return k};
 const resolveT=t=>(t&&DEMOI[t.id])||t;
 const isYt=t=>!!t&&!t.local&&!DEMOI[t.id]&&/^[\w-]{11}$/.test(t.id);
-const img=t=>t.thumb?(S.live?'api/img?u='+encodeURIComponent(t.thumb):t.thumb):cover(t.hue??hash(t.title||t.id)%360,t.title||t.id||'');
+const img=t=>t.thumb?(S.live&&!/^data:/.test(t.thumb)?'api/img?u='+encodeURIComponent(t.thumb):t.thumb):cover(t.hue??hash(t.title||t.id)%360,t.title||t.id||'');
 const isLiked=id=>S.liked.some(x=>x.id===id);
 const cur=()=>S.queue[S.qi];
 const api=async p=>{const r=await fetch(p);const j=await r.json().catch(()=>({error:'HTTP '+r.status}));if(!r.ok)throw new Error(j.error||('HTTP '+r.status));return j};
@@ -905,7 +927,16 @@ async function authSubmit(){
  const dev=NB&&FaylesNative.device?FaylesNative.device():'web';
  let r;
  if(authMode==='login')r=await acct({action:'login',email,password:$('#aPass').value});
- else if(authMode==='register')r=await acct({action:'register',name:v('aName'),email,password:$('#aPass').value,device:dev});
+ else if(authMode==='register'){
+  if(!/@(gmail|googlemail)\.com$/.test(email)){go.disabled=false;go.textContent=old;return err('Gunakan email Google (Gmail) yang aktif.')}
+  const cd=$('#aRegCode');
+  if(!cd||!/^\d{6}$/.test(cd.value.trim())){
+   if(cd&&cd.value.trim()){go.disabled=false;go.textContent=old;return err('Kode harus 6 angka.')}
+   const rc=await acct({action:'reg_code',email});go.disabled=false;
+   if(!rc||!rc.ok){go.textContent=old;return err(rc&&/tidak dikenal/i.test(rc.message||'')?'Server akun perlu diperbarui.':(rc&&rc.message)||'Gagal mengirim kode.')}
+   if(!cd){const f=document.createElement('div');f.className='fld';f.innerHTML='<label>Kode verifikasi (cek email/spam)</label><div class="inp"><input id="aRegCode" inputmode="numeric" maxlength="6" placeholder="6 angka dari email" autocomplete="one-time-code"></div>';{const ae=$('#aErr');ae.parentNode.insertBefore(f,ae)}}
+   go.textContent='Verifikasi & buat akun';toast('Kode verifikasi dikirim ke '+email);setTimeout(()=>{const c=$('#aRegCode');if(c)c.focus()},100);return}
+  r=await acct({action:'register',name:v('aName'),email,password:$('#aPass').value,device:dev,code:cd.value.trim()})}
  else if(authMode==='forgot')r=await acct({action:'forgot',email});
  else r=await acct({action:'reset',email:authEmail,code:v('aCode'),password:$('#aPass').value});
  go.disabled=false;go.textContent=old;
@@ -1027,7 +1058,7 @@ async function dlDel(id){try{await api('api/dldel?'+(id?'id='+encodeURIComponent
 setTimeout(offRefresh,3000);
 async function storeInfo(){try{if(navigator.storage&&navigator.storage.estimate){const e=await navigator.storage.estimate();S.estQ=e.quota;S.estU=e.usage}}catch{}let c=null;try{if(NB&&FaylesNative.cacheInfo)c=JSON.parse(FaylesNative.cacheInfo())}catch{}S.cacheInfo=c;await offRefresh();if(S.mePage==='store')render()}
 /* ---------- gaya pemutar & navigasi ---------- */
-const PSTY=[['klasik','Klasik','🎵'],['vinyl','Vinyl','💿'],['minimal','Minimal','◻️'],['imersif','Imersif','🖼️'],['kaset','Kaset','📼'],['polaroid','Polaroid','📸'],['neon','Neon','🌌'],['tumpuk','Tumpukan','🃏']];
+const PSTY=[['cd','CD Pelangi','📀'],['aura','Aura','🔮'],['refleksi','Refleksi','🪞'],['klasik','Klasik','🎵'],['vinyl','Vinyl','💿'],['minimal','Minimal','◻️'],['imersif','Imersif','🖼️'],['kaset','Kaset','📼'],['polaroid','Polaroid','📸'],['neon','Neon','🌌'],['tumpuk','Tumpukan','🃏']];
 const NSTY=[['float','Melayang','🫧'],['bar','Bar penuh','▭'],['ikon','Ikon saja','●'],['garis','Garis','―'],['pulau','Pulau','🏝️'],['neon','Neon','✨'],['kotak','Kotak','▦'],['titik','Titik','•']];
 const SKINS=[['fayles','Fayles'],['material','Google (Material)'],['apple','Apple Music']];S.skin=LS.get('skin','fayles');document.body.dataset.skin=S.skin;
 S.liteSet=LS.get('lite','on');S.lite=S.liteSet==='on'||(S.liteSet==='auto'&&((navigator.deviceMemory&&navigator.deviceMemory<=3)||(navigator.hardwareConcurrency&&navigator.hardwareConcurrency<=4)||/Android [4-7]\./.test(navigator.userAgent)));document.body.classList.toggle('lite',!!S.lite);
@@ -1122,9 +1153,9 @@ function vMe(){
   ${miH('data-roomsheet','users','Putar bareng',S.room?'Aktif • ruang '+esc(S.room.code):'Dengar lagu yang sama bersama teman',S.room?'Aktif':'')}
   ${miH('data-mepage="conn"','link','Koneksi',ya&&ya.loggedIn?'YouTube Music terhubung':'YouTube Music & Spotify','')}</div>`;
  o+=`<div class="grp">PENGATURAN</div><div class="menu glass">
-  ${miH('data-mepage="play"','hq','Pemutaran',`${S.quality==='high'?'Kualitas terbaik':'Hemat data'} • EQ ${esc(eqName())}`,'')}
+  ${miH('data-mepage="play"',S.quality==='high'?'hd':'eco','Pemutaran',`${S.quality==='high'?'Kualitas terbaik':'Hemat data'} • EQ ${esc(eqName())}`,'')}
   ${miH('data-mepage="look"','palette','Tampilan',({dark:'Gelap',light:'Terang',auto:'Otomatis'})[S.theme]+' • aksen '+esc((ACCENTS.find(a=>a[0]===S.accent)||['','Mono'])[1]),'')}
-  ${miH('data-mepage="store"','down','Penyimpanan',`${S.offFiles.size} lagu offline${S.offSize?' • '+fmtB(S.offSize):''}`,'')}
+  ${miH('data-mepage="store"','stor','Penyimpanan',`${S.offFiles.size} lagu offline${S.offSize?' • '+fmtB(S.offSize):''}`,'')}
   ${miH('data-mepage="priv"','shield','Privasi & keamanan','Sandi, riwayat, data','')}</div>`;
  o+=`<div class="grp">FAYLES</div><div class="menu glass">
   ${miH('data-info','info','Info & update','Versi terbaru, apa yang baru, saluran WhatsApp','')}
@@ -1166,6 +1197,7 @@ function vAdmin(){let o=subHead('Dashboard Fayles');
  if(ADM.loading)return o+`<div style="margin-top:14px">${skRows(6)}</div>`;
  if(ADM.error)return o+`<div class="empty"><b>Dashboard belum bisa dibuka</b>${esc(ADM.error)}${/dikenal/.test(ADM.error)?'<br>Server akun perlu diperbarui ke versi terbaru.':''}<br><button class="btn g" data-admreload style="margin-top:12px">Coba lagi</button></div>`;
  o+=admActH();
+ o+=`<div class="grp">BUAT AKUN</div><div class="glass actc"><p class="sub" style="margin:0 0 8px;font-size:12.5px">Buat akun langsung tanpa verifikasi — boleh email apa saja.</p><div class="inp"><input id="acName" placeholder="Nama"></div><div class="inp" style="margin-top:8px"><input id="acEmail" placeholder="Email" autocomplete="off"></div><div class="inp" style="margin-top:8px"><input id="acPass" placeholder="Sandi (min. 8, huruf + angka)" autocomplete="new-password"></div><button class="btn w full" data-admcreate style="margin-top:10px">Buat akun</button></div>`;
  const st=ADM.stats,q=admQ.toLowerCase(),list=ADM.users.filter(u=>!q||(u.name+' '+u.email).toLowerCase().includes(q)).sort((a,b)=>b.last-a.last);
  o+=`<div class="grp">RINGKASAN</div><div class="adst"><div class="glass"><b>${st.total}</b><span>Total pengguna</span></div><div class="glass"><b>${st.today}</b><span>Aktif hari ini</span></div><div class="glass"><b>${st.newWeek}</b><span>Baru 7 hari</span></div><div class="glass"><b>${ADM.users.filter(u=>u.badges.includes('verified')).length}</b><span>Centang biru</span></div><div class="glass"><b>${st.messages||0}</b><span>Pesan chat</span></div><div class="glass"><b>${st.follows||0}</b><span>Hubungan ikuti</span></div><div class="glass"><b>${st.priv||0}</b><span>Akun privat</span></div><div class="glass"><b>${st.banned||0}</b><span>Diblokir</span></div></div>`;
  if(st.daily&&st.daily.length){const mx=Math.max(1,...st.daily.map(x=>Math.max(x.joined,x.active)));o+=`<div class="grp">14 HARI TERAKHIR</div><div class="glass chartb"><div class="bars">${st.daily.map(x=>`<div title="${esc(x.day)}: ${x.joined} daftar, ${x.active} aktif"><i class="a" style="height:${Math.round(x.active/mx*100)}%"></i><i class="j" style="height:${Math.round(x.joined/mx*100)}%"></i><span>${esc(x.day)}</span></div>`).join('')}</div><p class="sub" style="font-size:12px;margin:8px 2px 0"><b class="lg a"></b> terakhir aktif &nbsp; <b class="lg j"></b> pendaftar baru</p></div>`}
@@ -1399,7 +1431,7 @@ async function profCard(u){const W=1080,H=1500,c=document.createElement('canvas'
  x.save();x.beginPath();x.roundRect(W/2-34,1046,68,68,18);x.fillStyle='#0a0a0a';x.fill();x.translate(W/2-24,1056);x.scale(2,2);x.strokeStyle='#fff';x.lineWidth=2.4;x.lineCap='round';x.translate(-7,-6.2);x.beginPath();x.moveTo(14.3,16.9);x.lineTo(14.3,8.9);x.arc(17.9,8.9,3.6,Math.PI,1.5*Math.PI);x.stroke();x.beginPath();x.moveTo(10.4,10.3);x.lineTo(17.8,10.3);x.stroke();x.beginPath();x.arc(12.5,16.9,3,0,7);x.fillStyle='#fff';x.fill();x.restore();
  txt('Kode teman: '+u.uid,cx,1365,34,800,'#6d28d9');txt('Scan di Fayles → Teman → ➕ → Scan QR',cx,1408,24,600,'rgba(18,18,24,.55)');
  return c.toDataURL('image/png')}
-function handleScan(raw){if(!raw)return;let id=String(raw).trim();const m=id.match(/fayles:u:([0-9a-f]{6,20})/i)||id.match(/[?&]u=([0-9a-f]{6,20})/i);if(m)id=m[1];
+function handleScan(raw){if(!raw)return;if(window._qrSp){window._qrSp=0;const l=String(raw).trim();if(/spotify/.test(l)){spotifySheet();setTimeout(()=>{const i=$('#splink');if(i){i.value=l;spotifyImport(l)}},300)}else toast('QR ini bukan link Spotify');return}let id=String(raw).trim();const m=id.match(/fayles:u:([0-9a-f]{6,20})/i)||id.match(/[?&]u=([0-9a-f]{6,20})/i);if(m)id=m[1];
  if(!/^[0-9a-f]{6,20}$/i.test(id)){toast('QR ini bukan kode teman Fayles');return}closeSheet();if(S.tab!=='soc'){S.tab='soc';S.chat=null;render()}openProf(id.toLowerCase())}
 {const t0=performance.now();const hide=()=>{const e=document.getElementById('splash');if(e){setTimeout(()=>{e.classList.add('done');setTimeout(()=>e.remove(),600)},Math.max(0,1450-(performance.now()-t0)))}};if(document.readyState==='complete')hide();else addEventListener('load',hide);setTimeout(hide,4000)}
 window.faylesOpen=o=>{if(!o)return;if(NB&&FaylesNative.takeOpen)try{FaylesNative.takeOpen()}catch{}
@@ -1950,14 +1982,14 @@ async function lyrics(t){
 function rPane(){
  $$('#acts [data-pane]').forEach(b=>b.classList.toggle('on',b.dataset.pane===S.pane));
  const b=$('#pbody');S.li=-1;
- if(S.pane==='q'){const k=reg(S.queue);b.innerHTML=S.queue.length?`<div class="qq">${S.queue.map((t,i)=>rowH(t,k,i,true).replace('class="row"',`class="row" data-qi="${i}"`)).join('')}</div>`:'<div class="empty">Antrean kosong.</div>';markNow();const n=b.querySelector('.row.now');if(n)n.scrollIntoView({block:'center'});return}
+ if(S.pane==='q'){const k=reg(S.queue);b.innerHTML=`<form class="qsf" id="qsf">${svg('search')}<input id="qsq" type="search" placeholder="Cari lagu untuk diputar…" autocomplete="off" enterkeyhint="search"></form><div id="qsr"></div><p class="lbl" style="margin:12px 4px 6px">Antrean</p>`+(S.queue.length?`<div class="qq">${S.queue.map((t,i)=>rowH(t,k,i,true).replace('class="row"',`class="row" data-qi="${i}"`)).join('')}</div>`:'<div class="empty">Antrean kosong.</div>');markNow();const n=b.querySelector('.row.now');if(n)n.scrollIntoView({block:'center'});return}
  const Lr=S.lyr;
  if(!cur())b.innerHTML='<div class="empty"><b>Belum ada lagu</b>Pilih lagu untuk mulai.</div>';
  else if(Lr==='loading')b.innerHTML=`<div style="padding:24px 8px">${[80,60,90,50,70].map(w=>`<div class="sk" style="height:22px;width:${w}%;margin:14px 0"></div>`).join('')}</div>`;
  else if(!Lr)b.innerHTML=`<div class="empty"><b>Lirik tidak tersedia</b>Belum ada lirik untuk lagu ini.<br><button class="btn g" data-lrc style="margin-top:14px">Muat file .lrc</button></div>`;
  else if(Lr.inst)b.innerHTML='<div class="empty"><b>Instrumental</b>Pejamkan mata dan nikmati.</div>';
- else if(Lr.plain)b.innerHTML=`<div class="lyr plain">${Lr.plain.map((x,i)=>`<p>${esc(x)||'&nbsp;'}${trH(i)}</p>`).join('')}</div>`;
- else b.innerHTML=`<div class="lyr" id="lyr">${Lr.sync.map(([t,x],i)=>`<p data-t="${t}">${esc(x)}${trH(i)}</p>`).join('')}</div>`;
+ else if(Lr.plain)b.innerHTML=lyFab()+`<div class="lyr plain">${Lr.plain.map((x,i)=>`<p>${esc(x)||'&nbsp;'}${trH(i)}</p>`).join('')}</div>`;
+ else b.innerHTML=lyFab()+`<div class="lyr" id="lyr">${Lr.sync.map(([t,x],i)=>`<p data-t="${t}">${esc(x)}${trH(i)}</p>`).join('')}</div>`;
 }
 /* ---------- bahasa aplikasi ---------- */
 const LANGS=[['auto','Otomatis (ikut HP)'],['id','Bahasa Indonesia'],['ms','Bahasa Melayu'],['en','English']];
@@ -1970,6 +2002,7 @@ const L10P={en:[[/^(\d+) lagu offline$/,'$1 offline songs'],[/^(\d+) lagu/,'$1 s
 function l10n(root){const D=L10N[S.lang];if(!D||!root)return;const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);let n;while(n=w.nextNode()){const t=n.nodeValue.trim();if(!t)continue;if(D[t]!==undefined&&D[t]!==t){n.nodeValue=n.nodeValue.replace(t,D[t]);continue}const P=L10P[S.lang];if(P)for(const[re,to]of P){if(re.test(t)){n.nodeValue=n.nodeValue.replace(re,to);break}}}
  root.querySelectorAll&&root.querySelectorAll('[placeholder]').forEach(e=>{const t=e.getAttribute('placeholder');if(D[t])e.setAttribute('placeholder',D[t])})}
 if(S.lang!=='id'){let l10nT=0;const pend=new Set();new MutationObserver(ms=>{ms.forEach(m=>m.addedNodes.forEach(x=>{if(x.nodeType===1)pend.add(x);else if(x.nodeType===3&&x.parentNode)pend.add(x.parentNode)}));clearTimeout(l10nT);l10nT=setTimeout(()=>{pend.forEach(l10n);pend.clear()},30)}).observe(document.body,{childList:true,subtree:true});setTimeout(()=>l10n(document.body),50)}
+const lyFab=()=>`<div class="lyfab"><button data-lofs="-0.5" aria-label="Lirik lebih awal">−0.5</button><button data-lresync>${svg('rsync')}Sinkron</button><button data-ltr class="${S.ltrOn?'on':''}">${svg('trn')}Terjemahan</button><button data-lofs="0.5" aria-label="Lirik lebih lambat">+0.5</button></div>`;
 const lkey=()=>{const c=cur();return c?(c.id||c.title):''};
 function lofs(){const m=S.lofsM||(S.lofsM=LS.get('lofs',{}));return m[lkey()]||0}
 function setLofs(v){const m=S.lofsM||(S.lofsM=LS.get('lofs',{}));v=Math.round(v*10)/10;if(v)m[lkey()]=v;else delete m[lkey()];const ks=Object.keys(m);if(ks.length>300)delete m[ks[0]];LS.put('lofs',m);S.li=-1;$$('.lofsv').forEach(e=>e.textContent=(v>0?'+':'')+v.toFixed(1)+' dtk')}
@@ -1993,14 +2026,62 @@ function syncLyr(t){
 function openSheet(html){$('#sheet').innerHTML='<div class="grab"></div><button class="ib shx" data-closesheet aria-label="Tutup">'+svg('plus')+'</button>'+html;$('#sheet').classList.add('show');$('#ov').classList.add('show')}
 function closeSheet(){$('#sheet').classList.remove('show');$('#ov').classList.remove('show')}
 const sleepLabel=()=>S.sleep==='end'?'Akhir lagu':typeof S.sleep==='number'?Math.max(1,Math.ceil((S.sleep-Date.now())/60000))+' mnt lagi':'Mati';
+async function qSearch(q){const box=$('#qsr');if(!box)return;box.innerHTML=skRows(3);let r=[];try{const j=await api('api/search?q='+encodeURIComponent(q)+'&f=songs');r=(Array.isArray(j)?j:[]).filter(x=>x.id&&x.title).slice(0,12)}catch{}
+ if(!r.length&&!S.live)r=DEMO.filter(t=>(t.title+' '+t.artist).toLowerCase().includes(q.toLowerCase()));const k=reg(r);if($('#qsr'))$('#qsr').innerHTML=r.length?`<div class="qq">${r.map((t,i)=>rowH(t,k,i)).join('')}</div>`:'<p class="note">Tidak ditemukan.</p>'}
+/* ---------- Fayles Studio ---------- */
+function studioHub(){openSheet(`<h4>Fayles Studio ✨</h4><p class="sub">Alat kreatif dari musikmu — hasilnya bisa disimpan & dibagikan</p><div class="ftiles stt">
+ <button class="on" data-poster>${svg('poster')}<span>Studio Poster<small>Poster & video lagu</small></span></button>
+ <button data-stool="receipt">🧾<span>Struk Musik<small>Lagu teratasmu jadi struk belanja</small></span></button>
+ <button data-stool="grid">🟪<span>Kolase 3×3<small>Sampul album favoritmu</small></span></button>
+ <button data-stool="lyric">💬<span>Kartu Lirik<small>Kutipan lirik lagu yang diputar</small></span></button>
+ <button data-stool="plcover">🎨<span>Sampul Playlist<small>Buat sampul playlist otomatis</small></span></button>
+ <button data-stool="top">🏆<span>Top 5 Artis<small>Peringkat artis favoritmu</small></span></button></div>`)}
+const stTop=()=>{const a=Object.entries(S.plays).map(([id,v])=>resolveT({id,...v})).filter(t=>t&&t.title).sort((x,y)=>(S.plays[y.id]?.ms||0)-(S.plays[x.id]?.ms||0));return a.length?a:S.liked.map(resolveT)};
+function stCanvas(w,h){const c=document.createElement('canvas');c.width=w;c.height=h;return[c,c.getContext('2d')]}
+const stF='"Plus Jakarta Sans",system-ui,sans-serif';
+function stFit(x,t,max){t=String(t||'');while(x.measureText(t).width>max&&t.length>1)t=t.slice(0,-2)+'…';return t}
+async function stTool(k,arg){let c,x;const name=S.user&&S.user.name||'Pendengar Fayles',now=new Date();
+ if(k==='receipt'){const tr=stTop().slice(0,12);if(!tr.length){toast('Putar beberapa lagu dulu');return}[c,x]=stCanvas(1080,1500+tr.length*20);x.fillStyle='#f4f1ea';x.fillRect(0,0,c.width,c.height);x.fillStyle='#1a1a1a';x.textAlign='center';
+  x.font=`800 64px ${stF}`;x.fillText('FAYLES',540,140);x.font='500 30px monospace';x.fillText('STRUK MUSIK • '+now.toLocaleDateString('id-ID',{month:'long',year:'numeric'}).toUpperCase(),540,195);x.fillText('PELANGGAN: '+name.toUpperCase().slice(0,26),540,240);
+  const dash=y=>{x.fillText('-'.repeat(46),540,y)};dash(290);x.textAlign='left';x.font='600 30px monospace';let y=350,tot=0;
+  tr.forEach((t,i)=>{const m=Math.max(1,Math.round((S.plays[t.id]?.ms||200000)/60000));tot+=m;x.fillText(String(i+1).padStart(2,'0'),90,y);x.fillText(stFit(x,(t.title||'').toUpperCase(),620),160,y);x.textAlign='right';x.fillText(m+' mnt',990,y);x.textAlign='left';x.font='400 24px monospace';x.fillStyle='#666';x.fillText(stFit(x,t.artist||'',700),160,y+34);x.fillStyle='#1a1a1a';x.font='600 30px monospace';y+=96});
+  x.textAlign='center';dash(y);x.textAlign='left';x.font='800 34px monospace';x.fillText('TOTAL',90,y+60);x.textAlign='right';x.fillText(tot+' MENIT',990,y+60);x.textAlign='center';x.font='400 26px monospace';x.fillText('TERIMA KASIH SUDAH MENDENGARKAN',540,y+140);x.fillText('TANPA IKLAN • fayles',540,y+180);
+  for(let i=0;i<60;i++){const w=[3,5,8][Math.floor(Math.random()*3)];x.fillRect(240+i*10,y+220,w*.8,90)}}
+ else if(k==='grid'){const seen=new Set(),tr=stTop().filter(t=>{const k2=(t.album||t.title)+t.artist;if(seen.has(k2))return false;seen.add(k2);return true}).slice(0,9);if(tr.length<4){toast('Butuh minimal 4 lagu berbeda');return}
+  [c,x]=stCanvas(1080,1080);x.fillStyle='#111';x.fillRect(0,0,1080,1080);const ims=await Promise.all(tr.map(t=>psLoad(img(t))));const n=tr.length>=9?3:2,s2=1080/n;
+  ims.slice(0,n*n).forEach((im,i)=>{const X=(i%n)*s2,Y=Math.floor(i/n)*s2;if(im){const k3=Math.max(s2/im.width,s2/im.height);x.drawImage(im,X+(s2-im.width*k3)/2,Y+(s2-im.height*k3)/2,im.width*k3,im.height*k3)}const g=x.createLinearGradient(0,Y+s2*.62,0,Y+s2);g.addColorStop(0,'rgba(0,0,0,0)');g.addColorStop(1,'rgba(0,0,0,.75)');x.fillStyle=g;x.fillRect(X,Y,s2,s2);x.fillStyle='#fff';x.font=`800 ${s2*.075}px ${stF}`;x.fillText(stFit(x,tr[i].title,s2-30),X+16,Y+s2-50);x.font=`500 ${s2*.06}px ${stF}`;x.fillStyle='rgba(255,255,255,.8)';x.fillText(stFit(x,tr[i].artist,s2-30),X+16,Y+s2-18)})}
+ else if(k==='lyric'){const t=cur(),L=S.lyr;if(!t||!L||!(L.sync||L.plain)){toast('Putar lagu yang ada liriknya dulu');return}const lines=(L.sync?L.sync.map(v=>v[1]):L.plain).filter(v=>v&&v!=='♪');
+  if(arg==null){openSheet(`<h4>Kartu Lirik</h4><p class="sub">Pilih hingga 4 baris lirik</p><div class="lypick">${lines.slice(0,80).map((l,i)=>`<label><input type="checkbox" value="${i}"> ${esc(l)}</label>`).join('')}</div><button class="btn w full" data-stool="lyricgo" style="margin-top:10px">Buat kartu</button>`);return}}
+ else if(k==='plcover'){if(arg==null){if(!S.pls.length){toast('Belum ada playlist');return}openSheet(`<h4>Sampul Playlist</h4><div class="menu glass">${S.pls.map((p,i)=>`<button class="mi" data-stool="plc:${i}"><span class="ic">🎨</span><span>${esc(p.name)}<small>${p.tracks.length} lagu</small></span></button>`).join('')}</div>`);return}}
+ else if(k==='top'){const m=new Map();Object.values(S.plays).forEach(v=>{const a=(v.artist||'').split(',')[0].trim();if(a)m.set(a,(m.get(a)||0)+(v.ms||0))});const top=[...m.entries()].sort((a,b)=>b[1]-a[1]).slice(0,5);if(!top.length){toast('Putar beberapa lagu dulu');return}
+  [c,x]=stCanvas(1080,1350);const g=x.createLinearGradient(0,0,1080,1350);g.addColorStop(0,'#1b1036');g.addColorStop(1,'#ff4d6d');x.fillStyle=g;x.fillRect(0,0,1080,1350);x.fillStyle='#fff';x.font=`800 76px ${stF}`;x.fillText('Top 5 Artis-ku',80,170);x.font=`600 34px ${stF}`;x.fillStyle='rgba(255,255,255,.75)';x.fillText(name+' • di Fayles',80,225);
+  top.forEach(([a,ms],i)=>{const y=360+i*180;x.fillStyle='rgba(255,255,255,.12)';x.beginPath();x.roundRect(70,y-90,940,150,40);x.fill();x.fillStyle='#fff';x.font=`900 90px ${stF}`;x.fillText(String(i+1),110,y+20);x.font=`800 54px ${stF}`;x.fillText(stFit(x,a,640),230,y);x.font=`600 32px ${stF}`;x.fillStyle='rgba(255,255,255,.7)';x.fillText(Math.round(ms/60000)+' menit didengarkan',230,y+44)});
+  x.font=`800 30px ${stF}`;x.fillStyle='#fff';x.fillText('♪ Fayles',80,1290)}
+ if(k==='lyricgo'){const sel=[...document.querySelectorAll('.lypick input:checked')].map(i=>+i.value).slice(0,4);if(!sel.length){toast('Pilih minimal 1 baris');return}const t=cur(),L=S.lyr,lines=(L.sync?L.sync.map(v=>v[1]):L.plain).filter(v=>v&&v!=='♪');
+  [c,x]=stCanvas(1080,1350);const im=await psLoad(img(t));x.save();x.filter='blur(40px) brightness(.55)';if(im){const k3=Math.max(1080/im.width,1350/im.height)*1.2;x.drawImage(im,(1080-im.width*k3)/2,(1350-im.height*k3)/2,im.width*k3,im.height*k3)}else{x.fillStyle='#222';x.fillRect(0,0,1080,1350)}x.restore();
+  x.fillStyle='#fff';x.font=`900 140px ${stF}`;x.globalAlpha=.25;x.fillText('“',70,260);x.globalAlpha=1;let y=330;x.font=`800 64px ${stF}`;
+  sel.forEach(i=>{const words=lines[i].split(' ');let line='';words.forEach(w=>{const tt=line?line+' '+w:w;if(x.measureText(tt).width>900){x.fillText(line,90,y);y+=80;line=w}else line=tt});if(line){x.fillText(line,90,y);y+=96}});
+  if(im){x.save();x.beginPath();x.roundRect(90,1130,130,130,22);x.clip();x.drawImage(im,90,1130,130,130);x.restore()}x.font=`800 40px ${stF}`;x.fillText(stFit(x,t.title,700),250,1185);x.font=`600 32px ${stF}`;x.fillStyle='rgba(255,255,255,.75)';x.fillText(stFit(x,t.artist,700),250,1235);x.fillText('♪ Fayles',830,1300)}
+ if(k.startsWith('plc:')){const p=S.pls[+k.slice(4)];if(!p)return;[c,x]=stCanvas(1080,1080);const h=hash(p.name)%360,g=x.createLinearGradient(0,0,1080,1080);g.addColorStop(0,`hsl(${h} 70% 45%)`);g.addColorStop(1,`hsl(${(h+70)%360} 75% 30%)`);x.fillStyle=g;x.fillRect(0,0,1080,1080);
+  const ims=(await Promise.all(p.tracks.slice(0,4).map(t=>psLoad(img(resolveT(t)))))).filter(Boolean);ims.forEach((im,i)=>{const X=540+(i%2)*250,Y=120+Math.floor(i/2)*250;x.save();x.translate(X+110,Y+110);x.rotate((i-1.5)*.06);x.shadowColor='rgba(0,0,0,.4)';x.shadowBlur=30;x.drawImage(im,-110,-110,220,220);x.restore()});
+  x.fillStyle='#fff';x.font=`900 110px ${stF}`;const words=p.name.split(' ');let y=720,line='';words.forEach(w=>{const tt=line?line+' '+w:w;if(x.measureText(tt).width>920){x.fillText(line,80,y);y+=115;line=w}else line=tt});x.fillText(line,80,y);x.font=`700 36px ${stF}`;x.fillStyle='rgba(255,255,255,.8)';x.fillText(p.tracks.length+' lagu • '+name,80,Math.min(1010,y+70))}
+ if(!c)return;window._stImg=c.toDataURL('image/png');window._stPl=k.startsWith('plc:')?+k.slice(4):null;
+ openSheet(`<h4>Hasil</h4><img src="${window._stImg}" alt="" style="width:100%;border-radius:18px;display:block"><div class="bar" style="margin-top:12px"><button class="btn w" style="flex:1" data-stsave="save">Simpan</button><button class="btn g" style="flex:1" data-stsave="share">Bagikan</button></div>${window._stPl!=null?'<button class="btn g full" data-stsave="setpl" style="margin-top:8px">Pakai sebagai sampul playlist</button>':''}`)}
+function stSave(mode){const u=window._stImg;if(!u)return;if(mode==='setpl'){const p=S.pls[window._stPl];if(p){p.cover=u;LS.put('pls',S.pls);toast('Sampul playlist diperbarui');closeSheet();render()}return}
+ const name='fayles-studio-'+Date.now()+'.png';if(NB&&FaylesNative.saveFile){FaylesNative.saveFile(u,'image/png',name,'Dibuat dengan Fayles Studio 🎧',mode);return}const a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();toast('Gambar diunduh')}
+function playerMenu(){const t=cur();if(!t){toast('Putar lagu dulu');return}const mi=(a,ic,l,sm)=>`<button class="mi" ${a}><span class="ic">${svg(ic)}</span><span>${l}${sm?`<small>${sm}</small>`:''}</span></button>`;
+ openSheet(`<div class="rnow glass" style="margin-top:0"><img src="${esc(img(t))}" alt=""><span class="one"><b>${esc(t.title)}</b><small>${esc(t.artist||'')}</small></span></div>
+ <div class="grp" style="margin-top:10px">PEMUTARAN</div><div class="menu glass">${mi('data-sleep','moon','Timer tidur',S.sleep?sleepLabel():'Mati')}${mi('data-speed','clock','Kecepatan putar',(S.rate||1)+'×')}${mi('data-mepage="audio" data-pmclose','eq','Suara & equalizer',esc(eqName()))}${mi('data-pmradio','repeat','Radio dari lagu ini','Putar lagu-lagu serupa')}</div>
+ <div class="grp">TAMPILAN</div><div class="menu glass">${mi('data-pmlf','lyr2','Lirik layar penuh','')}${mi('data-pmsty','palette','Ganti gaya pemutar',(PSTY.find(x=>x[0]===S.pstyle)||['',''])[1])}</div>
+ <div class="grp">LAGU INI</div><div class="menu glass">${isYt(t)?mi(S.offFiles.has(t.id)?'data-pmdl="del"':'data-pmdl="1"','down',S.offFiles.has(t.id)?'Hapus unduhan':'Unduh untuk offline',''):''}${mi('data-addpl','plsq','Tambah ke playlist','')}${mi('data-sharesong','send','Kirim ke teman Fayles','')}${mi('data-pmart','search','Cari lagu dari '+esc((t.artist||'').split(',')[0]||'artis ini'),'')}${mi('data-share','share','Bagikan link','')}</div>`)}
 function sleepSheet(){openSheet(`<h4>Timer tidur${S.sleep?' • '+sleepLabel():''}</h4><div class="menu glass">${[[15,'15 menit'],[30,'30 menit'],[45,'45 menit'],[60,'1 jam'],[90,'1,5 jam'],['end','Saat lagu ini selesai'],['off','Matikan timer']].map(([v,l])=>`<button class="mi" data-slp="${v}">${svg(v==='off'?'trash':'moon')}<span>${l}</span></button>`).join('')}</div>`)}
 function plSheet(tt){const t=tt||cur();window._plT=t;if(!t||t.local)return;openSheet(`<h4>Tambah ke playlist</h4><p class="sub one">${esc(t.title)}</p><div class="menu glass"><button class="mi" data-newpl="add">${svg('plus')}<span>Playlist baru</span></button>${S.pls.map(p=>`<button class="mi" data-addto="${esc(p.id)}">${svg('list')}<span>${esc(p.name)}<small>${p.tracks.length} lagu</small></span>${p.tracks.some(x=>x.id===t.id)?'<em>Sudah ada</em>':''}</button>`).join('')}</div>`)}
 function newPlSheet(addCur){openSheet(`<h4>Playlist baru</h4><form id="plf" data-add="${addCur?1:''}"><div class="fld"><div class="inp"><input id="plname" maxlength="50" placeholder="Nama playlist" autocomplete="off"></div></div><button class="btn w full">Buat</button></form>`);setTimeout(()=>$('#plname')?.focus(),100)}
-function spotifySheet(){openSheet(`<h4>${svg('spot').replace('<svg','<svg style="width:22px;height:22px;display:inline;vertical-align:-5px;margin-right:6px"')}Impor dari Spotify</h4><p class="sub">Buka Spotify → playlist/album → Bagikan → Salin link, lalu tempel di sini. Lagunya dicarikan dan bisa diputar tanpa iklan di Fayles.</p><form id="spf"><div class="fld"><div class="inp"><input id="splink" inputmode="url" placeholder="https://open.spotify.com/playlist/…" autocomplete="off"></div></div><div class="err" id="spErr"></div><div id="spProg"></div><button class="btn w full" id="spGo">Impor</button></form>`)}
+function spotifySheet(){openSheet(`<h4>${svg('spot').replace('<svg','<svg style="width:22px;height:22px;display:inline;vertical-align:-5px;margin-right:6px"')}Impor dari Spotify</h4><p class="sub">Buka Spotify → playlist/album → Bagikan → Salin link, lalu tempel di sini. Lagunya dicarikan dan bisa diputar tanpa iklan di Fayles.</p><form id="spf"><div class="fld"><div class="inp"><input id="splink" inputmode="url" placeholder="https://open.spotify.com/playlist/…" autocomplete="off"></div></div><div class="err" id="spErr"></div><div id="spProg"></div><button class="btn w full" id="spGo">Impor</button></form><div class="bar" style="margin-top:10px"><button class="btn g" style="flex:1" data-spscan>${svg('scan')} Scan QR</button><button class="btn g" style="flex:1" data-spimg>${svg('img')} Dari gambar</button></div><p class="note" style="font-size:12px">Bisa link playlist, album, lagu, artis (lagu populer), podcast, link pendek spotify.link, atau QR berisi link Spotify.</p>`)}
 async function spotifyImport(link){
  const err=m=>{$('#spErr').textContent=m},go=$('#spGo');err('');
  if(!/open\.spotify\.com|spotify:/.test(link))return err('Tempel link Spotify yang valid.');
- if(!S.live)return err('Impor tersedia di aplikasi Android.');
+ if(!S.live&&!NB&&!S.desk)return err('Impor butuh aplikasi Fayles (Android/PC) dan internet.');
  go.disabled=true;go.textContent='Membaca playlist…';
  let pl;try{pl=await api('api/spotify?url='+encodeURIComponent(link))}catch(e){go.disabled=false;go.textContent='Impor';return err(e.message)}
  const tr=(pl.tracks||[]).slice(0,150);if(!tr.length){go.disabled=false;go.textContent='Impor';return err('Playlist kosong atau privat.')}
@@ -2241,7 +2322,7 @@ setInterval(()=>{const s=roomSync;if(!s||!S.room||S.room.role!=='guest'){roomSyn
 async function roomSend(body){const R=S.room;if(!R)return;const r=await acct({action:'room_msg',code:R.code,name:myName(),...body});if(!r.ok){toast(r.message||'Gagal mengirim');return}roomTick()}
 /* ---------- info, dukung, kecepatan ---------- */
 const WA_CH='https://whatsapp.com/channel/0029VbDzlnnDuMRoB9sGkR2l';
-const CHANGELOG=['Tampilan baru: gaya Google & Apple Music, gaya pemutar & navigasi tambahan','Bahasa aplikasi (Indonesia, Melayu, English) otomatis ikut HP','Satu akun bisa masuk di 3 perangkat sekaligus','Fayles Studio','Status Discord di versi PC','Mode suara Bluetooth / TWS','Terjemahan lirik diperbaiki'];
+const CHANGELOG=['Fayles Studio: Struk Musik, Kolase 3×3, Kartu Lirik, Sampul Playlist, Top 5 Artis','Pemutar baru: CD Pelangi, Aura, Refleksi & menu opsi lengkap','Cari & pilih lagu langsung dari pemutar','Tombol sinkron & terjemahan di lirik','Impor Spotify: artis, link pendek & scan QR','Daftar akun wajib Gmail + kode verifikasi'];
 function infoSheet(){const v=NB&&FaylesNative.version?FaylesNative.version():'web';openSheet(`<h4>Info & update</h4><p class="sub">Fayles ${esc(v)} • dibuat oleh Affandi Ahnaf Bahtiar</p><b style="margin:0 4px">Apa yang baru</b><ul class="chlog">${CHANGELOG.map(x=>`<li>${esc(x)}</li>`).join('')}</ul><div class="bar" style="flex-direction:column;align-items:stretch"><a class="btn w" href="${WA_CH}" style="text-decoration:none">${svg('wa')} Gabung saluran WhatsApp Fayles</a><button class="btn g" data-chkupd>Cek pembaruan aplikasi</button><a class="btn g" href="https://github.com/affanndi/fayles/releases" style="text-decoration:none">💻 Unduh Fayles untuk PC (Windows)</a></div><p class="sub" style="font-size:12.5px;margin-top:12px">Info update, tips, dan pengumuman Fayles dibagikan lewat saluran WhatsApp.</p>`)}
 function supportSheet(){openSheet(`<h4>Dukung pengembang</h4><p class="sub">Fayles gratis dan tanpa iklan. Kalau kamu suka, traktir kopi untuk Affandi lewat QRIS di bawah. Bisa dibayar dengan m-banking atau e-wallet apa pun.</p><img class="qris" src="qris.jpg" alt="QRIS Affanstore untuk mendukung pengembang Fayles"><p class="sub" style="text-align:center;font-size:13px">Terima kasih banyak atas dukunganmu!</p>`)}
 function speedSheet(){openSheet(`<h4>Kecepatan putar</h4><div class="menu glass">${[0.75,1,1.25,1.5].map(v=>`<button class="mi" data-spd="${v}">${svg('clock')}<span>${String(v).replace('.',',')}×${v===1?' (normal)':''}</span>${S.speed===v?'<em>Aktif</em>':''}</button>`).join('')}</div>`)}
@@ -2349,6 +2430,8 @@ document.addEventListener('click',e=>{
  if('pickother' in d){songPick(null);return}
  if(d.sharepick){const u=S.prof&&S.prof.uid===d.sharepick?S.prof:{uid:d.sharepick};songPick({uid:u.uid,name:u.name});return}
  if('qrimg' in d){$('#qrf').click();return}
+ if('spscan' in d){window._qrSp=1;if(NB&&FaylesNative.scanQr)FaylesNative.scanQr();else{window._qrSp=0;toast('Scan kamera ada di aplikasi Android. Pakai "Dari gambar".')}return}
+ if('spimg' in d){window._qrSp=1;$('#qrf').click();return}
  if('myprof' in d){if(!signedIn()){needLogin('Masuk dulu untuk membagikan profilmu');return}myProfSheet();return}
  if('scanqr' in d){if(NB&&FaylesNative.scanQr){FaylesNative.scanQr()}else{toast('Scan QR ada di aplikasi Android. Di PC, masukkan kode teman.');findSheet(true)}return}
  if('profsharetxt' in d){const u=window._myProf;if(!u)return;const t=profShareText(u);if(NB)FaylesNative.share(t);else navigator.clipboard?.writeText(t).then(()=>toast('Teks profil disalin')).catch(()=>{});return}
@@ -2385,6 +2468,7 @@ https://github.com/affanndi/fayles/releases/latest`;if(NB)FaylesNative.share(t);
  if('privtog' in d){setPrivacy('priv',!S.user.priv);return}
  if('nptog' in d){setPrivacy('shareNp',S.user.shareNp===false);return}
  if(d.admfeat){const u=ADM.users.find(x=>x.email===d.admfeat);if(!u)return;const on=!u.featured;acct({action:'admin_feature',token:S.tok,email:u.email,on}).then(r=>{if(r&&r.ok){u.featured=on;toast(on?u.name+' direkomendasikan ke semua pengguna':'Rekomendasi dihapus');admUserSheet(u.email)}else toast(r&&r.message||'Gagal')});return}
+ if('admcreate' in d){const n=($('#acName').value||'').trim(),em=($('#acEmail').value||'').trim().toLowerCase(),pw=$('#acPass').value||'';if(!n||!em||pw.length<8){toast('Lengkapi nama, email & sandi (min. 8)');return}g.disabled=true;acct({action:'admin_create',token:S.tok,name:n,email:em,password:pw}).then(r=>{g.disabled=false;toast(r&&r.ok?r.message:(r&&r.message)||'Gagal membuat akun');if(r&&r.ok){$('#acName').value='';$('#acEmail').value='';$('#acPass').value=''}});return}
  if('admact' in d){loadActive();render();return}
  if('admlive' in d){acct({action:'admin_live',token:S.tok}).then(r=>{if(r&&r.ok){ADM.live=r;render()}else toast(r&&r.message||'Gagal')});return}
  if('admreport' in d){g.disabled=true;acct({action:'admin_report',token:S.tok}).then(r=>{g.disabled=false;toast(r&&r.ok?'Laporan Excel dikirim ke email pemilik':(r&&r.message||'Gagal'))});return}
@@ -2417,10 +2501,18 @@ https://github.com/affanndi/fayles/releases/latest`;if(NB)FaylesNative.share(t);
  if('offlib' in d){S.mePage=null;S.libTab='dl';go('lib');return}
  if(d.psty){S.pstyle=d.psty;LS.set('pstyle',d.psty);applyStyles();render();toast('Gaya pemutar: '+PSTY.find(x=>x[0]===d.psty)[1]);return}
  if(d.lite){S.liteSet=d.lite;LS.set('lite',d.lite);S.lite=d.lite==='on'||(d.lite==='auto'&&((navigator.deviceMemory&&navigator.deviceMemory<=3)||(navigator.hardwareConcurrency&&navigator.hardwareConcurrency<=4)));document.body.classList.toggle('lite',!!S.lite);render();return}
+ if('pmradio' in d){closeSheet();const t=cur();if(t){window._smT=t;window._smQ=null;smAct('radio')}return}
+ if('pmlf' in d){closeSheet();openLf();return}
+ if('pmsty' in d){closeSheet();closeNp&&closeNp();S.tab='me';S.mePage='look';render();return}
+ if(d.pmdl){closeSheet();const t=cur();if(d.pmdl==='del')dlDel(t.id);else dlSong(t);return}
+ if('pmart' in d){closeSheet();const t=cur();if(t){closeNp&&closeNp();S.tab='search';S.q=(t.artist||'').split(',')[0];render();doSearch()}return}
+ if('speed' in d){speedSheet();return}
  if('dctog' in d){if(!S.desk){toast('Fitur Discord tersedia di Fayles versi PC');return}const v=!LS.get('discord',true);LS.set('discord',v);if(v)discordSync();else fetch('api/discord',{method:'POST',body:JSON.stringify({clear:true})}).catch(()=>{});toast(v?'Status Discord aktif':'Status Discord dimatikan');render();return}
  if(d.skin){S.skin=d.skin;LS.set('skin',d.skin);document.body.dataset.skin=d.skin;render();toast('Gaya aplikasi: '+SKINS.find(x=>x[0]===d.skin)[1]);return}
  if(d.nsty){S.nstyle=d.nsty;LS.set('nstyle',d.nsty);applyStyles();render();return}
- if('studio' in d){openSheet(`<h4>Fayles Studio ✨</h4><p class="sub">Bikin konten seru dari musikmu</p><div class="ftiles stt"><button class="on" data-poster>${svg('poster')}<span>Studio Poster<small>Poster & video lagu</small></span></button><button data-myprof>${svg('qr')}<span>Kartu Profil<small>Profil + QR</small></span></button><button data-mepage="act">${svg('chart')}<span>Recap<small>Statistik dengarmu</small></span></button><button data-game>${svg('game')}<span>Tebak Lagu<small>Main & peringkat</small></span></button></div>`);return}
+ if('studio' in d){studioHub();return}
+ if(d.stool){stTool(d.stool);return}
+ if(d.stsave){stSave(d.stsave);return}
  if(d.stclr){const k=d.stclr;if(k==='dl'){if(confirmTap(g,'Ketuk lagi untuk menghapus semua unduhan'))dlDel(null).then(()=>toast('Semua unduhan dihapus'))}
   else if(k==='cache'){try{if(NB&&FaylesNative.clearCache)FaylesNative.clearCache()}catch{}try{if(window.caches)caches.keys().then(ks=>ks.forEach(x=>caches.delete(x)))}catch{}psImgs.clear();toast('Cache dihapus');setTimeout(storeInfo,600)}
   else if(k==='tmp'){LS.set('socC',null);LS.put('chC',{});chMem=null;LS.put('lofs',{});S.lofsM=null;toast('Data sementara dibersihkan');render()}
@@ -2470,6 +2562,7 @@ document.addEventListener('submit',e=>{
  else if(id==='roomf')roomJoin(($('#roomcode').value||'').trim());
  else if(id==='pickf'){const q=($('#pickq').value||'').trim();if(q)pickSearch(q)}
  else if(id==='codef'){handleScan(($('#codeq').value||'').trim())}
+ else if(id==='qsf'){const q=($('#qsq').value||'').trim();if(q.length>=2)qSearch(q)}
  else if(id==='pssf'){const q=($('#pssq').value||'').trim();if(q.length>=2)psPickSearch(q)}
  else if(id==='usf'){const q=($('#usq').value||'').trim();if(q.length>=2)userSearch(q)}
  else if(id==='chatf'){const i=$('#chatin'),v=(i.value||'').trim();if(v){i.value='';const rp=S.chat&&S.chat.reply;if(S.chat)S.chat.reply=null;chatSend(rp?{text:v,reply:rp}:{text:v})}}
@@ -2487,7 +2580,7 @@ $('#pbody').addEventListener('touchmove',()=>S.uscroll=Date.now(),{passive:true}
 addEventListener('scroll',()=>$('#top').classList.toggle('solid',scrollY>8),{passive:true});
 const openNp=()=>{if(!cur())return;$('#np').classList.add('open');$('#np').setAttribute('aria-hidden','false');document.body.style.overflow='hidden';S.li=-1};
 const closeNp=()=>{$('#np').classList.remove('open');$('#np').setAttribute('aria-hidden','true');document.body.style.overflow=''};
-$('#mopen').onclick=$('#mcov').onclick=openNp;$('#close').onclick=closeNp;$('#ov').onclick=closeSheet;$('#nmore').onclick=sleepSheet;
+$('#mopen').onclick=$('#mcov').onclick=openNp;$('#close').onclick=closeNp;$('#ov').onclick=closeSheet;$('#nmore').onclick=playerMenu;{const ns=$('#nsleep');if(ns)ns.innerHTML=svg('moon')}
 $('#mpp').onclick=$('#pp').onclick=toggle;$('#nxt').onclick=next;$('#prev').onclick=prev;
 let ty=null;$('#npin').addEventListener('touchstart',e=>{ty=$('#npin').scrollTop<=0?e.touches[0].clientY:null},{passive:true});
 $('#npin').addEventListener('touchend',e=>{if(ty!=null&&e.changedTouches[0].clientY-ty>120&&!e.target.closest('.pane,input'))closeNp();ty=null},{passive:true});
@@ -2523,7 +2616,7 @@ $('#lfl').addEventListener('touchmove',()=>lfScroll=Date.now(),{passive:true});$
 $('#lfl').addEventListener('click',e=>{const p=e.target.closest('p[data-t]');if(p){E.seek(+p.dataset.t);lfScroll=0;if(!E.playing())E.play()}});$('#close').innerHTML=svg('down');$('#nmore').innerHTML=svg('moon');
 $('#mlike').innerHTML=$('#nlike').innerHTML=svg('heart');
 $('#shuf').innerHTML=svg('shuffle');$('#prev').innerHTML=svg('prev');$('#nxt').innerHTML=svg('next');$('#rep').innerHTML=svg('repeat');
-$('#acts').innerHTML=`<button data-pane="lyr">${svg('lyr2')}Lirik</button><button data-pane="q">${svg('qlist')}Antrean</button><button data-addpl>${svg('plsq')}Simpan</button><button data-sleep>${svg('tmr')}Timer</button><button data-sharesong>${svg('send')}Kirim</button><button data-share>${svg('share')}Bagikan</button>`;
+$('#acts').innerHTML=`<button data-pane="lyr">${svg('lyr2')}Lirik</button><button data-pane="q">${svg('songs')}Pilih lagu</button><button data-addpl>${svg('plsq')}Playlist</button><button data-sharesong>${svg('send')}Kirim</button>`;
 applyTheme();updPlay();render();rPane();requestAnimationFrame(tick);
 document.fonts?.ready.then(movePill);
 (async()=>{try{const c=new AbortController();setTimeout(()=>c.abort(),1500);const j=await (await fetch('api/ping',{signal:c.signal})).json();S.live=j&&j.app==='fayles';S.desk=!!(j&&j.desktop);if(S.desk){document.documentElement.classList.add('desk');setInterval(()=>fetch('api/ping').catch(()=>{}),10000)}}catch{}
