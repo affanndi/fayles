@@ -315,11 +315,12 @@ body[data-ns=garis] .tabs button.on{color:var(--acc)}
 :root[data-theme=light] .npbg{opacity:.4}
 .npbg::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,transparent,var(--bg) 85%)}
 .npin{position:relative;height:100%;overflow-y:auto;max-width:1160px;margin:0 auto;padding:10px 20px 30px;display:grid;grid-template-columns:minmax(0,1fr);gap:14px;align-content:start;scrollbar-width:none}
-.nptop{display:flex;align-items:center;gap:10px;grid-column:1/-1;position:sticky;top:-10px;z-index:6;margin:-10px -20px 12px;padding:18px 18px 12px;border-radius:0 0 22px 22px;background:linear-gradient(150deg,var(--gA),var(--gB) 55%,var(--gA));-webkit-backdrop-filter:blur(24px) saturate(180%);backdrop-filter:blur(24px) saturate(180%);box-shadow:inset 0 1px 0 var(--hi),0 10px 24px -12px rgba(0,0,0,.4)}
+.nptop{display:flex;align-items:center;gap:10px;grid-column:1/-1;position:relative;z-index:6;margin:-2px -20px 10px;padding:6px 2px 4px;background:none}
 .nptop .ib{width:38px;height:38px}.nptop .nr{gap:1px}
 .nptop>div{flex:1;min-width:0;text-align:center}
 .nptop>div small{font-size:10.5px;letter-spacing:1.2px;opacity:.6}
-.nptop>div b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:15px;margin-top:1px}
+.nptop>div b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:17px;margin-top:2px}
+.nptop .ib{color:var(--ink)}
 @media(max-width:560px){.nptop{padding:12px 20px 12px;gap:6px}.nptop>div b{font-size:14px}}
 .np .q{cursor:pointer}.np .q:active{transform:scale(.92)}
 .nptop>div{flex:1;text-align:center;overflow:hidden}
@@ -333,6 +334,10 @@ body[data-ns=garis] .tabs button.on{color:var(--acc)}
 .mvtog button.on{color:var(--acc);background:color-mix(in srgb,var(--acc) 13%,transparent)}
 .mvtog button:active{transform:scale(.93)}
 .mvtog button svg{width:16px;height:16px}
+.cvvid{display:none;width:100%;aspect-ratio:16/9;margin:10px auto 0;border-radius:20px;overflow:hidden;background:#000;box-shadow:var(--sh)}
+.cvvid video{width:100%;height:100%;object-fit:contain;background:#000;display:block}
+body.vidmode .np .cover{display:none!important}
+body.vidmode .cvvid{display:block}
 .wavev{display:flex;align-items:center;justify-content:center;gap:3px;height:22px;margin:10px 0 0;overflow:hidden}
 .wavev i{width:3px;height:100%;border-radius:3px;background:var(--acc);opacity:.45;transform:scaleY(.3);transform-origin:center;animation:wv 1s ease-in-out infinite}
 .np.playing .wavev i{opacity:.8}
@@ -350,7 +355,10 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:15px;heigh
 /* bar durasi gaya gelombang mengalir ("ular") — ringan, hanya CSS mask */
 .seekw{position:relative;height:30px;margin:12px 0 0;--sw:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 20'%3E%3Cpath d='M0 10 Q12 2 24 10 T48 10' fill='none' stroke='black' stroke-width='4' stroke-linecap='round'/%3E%3C/svg%3E")}
 .seekw::before{content:"";position:absolute;left:0;right:0;top:50%;height:5px;transform:translateY(-50%);border-radius:5px;background:var(--t2)}
-.seekw::after{content:"";position:absolute;left:0;top:0;bottom:0;width:var(--p,0%);background:var(--acc);-webkit-mask:var(--sw) repeat-x left center/46px 18px;mask:var(--sw) repeat-x left center/46px 18px}
+.seekw::after{content:"";position:absolute;left:0;top:0;bottom:0;width:var(--p,0%);background:var(--acc);-webkit-mask:var(--sw) repeat-x left center/46px 18px;mask:var(--sw) repeat-x left center/46px 18px;animation:swflow 1s linear infinite}
+@keyframes swflow{to{-webkit-mask-position-x:-46px;mask-position-x:-46px}}
+.np.playing .seekw::after{animation-play-state:running}
+.np:not(.playing) .seekw::after{animation-play-state:paused}
 .seekw #seek{position:relative;z-index:2;margin:0;height:30px}
 .seekw #seek::-webkit-slider-runnable-track{background:transparent}
 .seekw #seek::-moz-range-track{background:transparent}
@@ -379,7 +387,7 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:15px;heigh
 .acts svg{width:22px;height:22px}
 .pane{border-radius:26px;padding:10px;display:flex;flex-direction:column;height:66vh;min-height:360px;margin-top:4px}
 .pbody{flex:1;overflow:hidden;display:flex;flex-direction:column}
-.lyr{flex:1;overflow-y:auto;padding:22px 8px 40vh;-webkit-mask-image:linear-gradient(transparent,#000 9%,#000 76%,transparent);mask-image:linear-gradient(transparent,#000 9%,#000 76%,transparent);scrollbar-width:none}
+.lyr{flex:1;overflow-y:auto;padding:22px 8px 40vh;-webkit-mask-image:linear-gradient(transparent,#000 8%,#000 100%);mask-image:linear-gradient(transparent,#000 8%,#000 100%);scrollbar-width:none}
 .lyr p{margin:0;padding:7px 8px;font-size:24px;font-weight:800;line-height:1.25;letter-spacing:-.02em;color:rgba(var(--ink-rgb),.28);cursor:pointer;transition:color .4s,transform .4s;transform-origin:left center;border-radius:12px;text-wrap:balance}
 .lyr p.past{color:rgba(var(--ink-rgb),.5)}
 .lyr p.on{color:var(--ink);transform:scale(1.03)}
@@ -497,7 +505,7 @@ body.lite .sheet.show>*{animation:none!important}
 .lftop b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .lftop small{opacity:.7;font-size:13px}
 .lf .ib{color:#fff}
-.lfl{flex:1;overflow-y:auto;padding:30vh 22px 45vh;scrollbar-width:none;-webkit-mask-image:linear-gradient(transparent,#000 14%,#000 78%,transparent);mask-image:linear-gradient(transparent,#000 14%,#000 78%,transparent);max-width:900px;width:100%;margin:0 auto}
+.lfl{flex:1;overflow-y:auto;padding:30vh 22px 45vh;scrollbar-width:none;-webkit-mask-image:linear-gradient(transparent,#000 12%,#000 100%);mask-image:linear-gradient(transparent,#000 12%,#000 100%);max-width:900px;width:100%;margin:0 auto}
 .lfl p{margin:0;padding:8px 6px;font-size:clamp(26px,7.4vw,46px);font-weight:800;line-height:1.18;letter-spacing:-.025em;color:rgba(255,255,255,.3);cursor:pointer;transition:color .4s,transform .4s,filter .4s;transform-origin:left center;filter:blur(.6px);text-wrap:balance}
 .lfl p.past{color:rgba(255,255,255,.5);filter:none}
 .lfl p.on{color:#fff;transform:scale(1.03);filter:none;text-shadow:0 0 30px rgba(255,255,255,.35)}
@@ -816,7 +824,8 @@ body.inchat .chd{border-radius:0 0 22px 22px;padding-top:max(10px,env(safe-area-
     <div class="nptop"><button class="ib" id="close" aria-label="Tutup"></button><div><small>SEDANG DIPUTAR</small><b id="nfrom">Fayles</b></div><span class="nr"><button class="ib" id="nbt" data-bt aria-label="Bluetooth"></button><button class="ib" id="ncast" data-cast aria-label="Cast ke layar"></button><button class="ib" id="nkara" data-kara aria-label="Mode karaoke (hilangkan vokal)"></button><button class="ib" id="nmore" aria-label="Opsi pemutaran"></button></span></div>
     <div class="left">
       <img class="cover" id="ncov" alt="">
-      <div class="mvtog" id="mvtog" aria-hidden="true"><button class="on" id="mvm" aria-label="Dengarkan musik"><span id="mvmi"></span>Musik</button><button id="mvl" data-pmlf aria-label="Lihat lirik"><span id="mvli"></span>Lirik</button><button id="mvv" data-sm="vid" aria-label="Tonton video musik"><span id="mvvi"></span>Video</button></div>
+      <div class="cvvid" id="cvvid" aria-hidden="true"></div>
+      <div class="mvtog" id="mvtog" aria-hidden="true"><button class="on" id="mvm" data-mv="music" aria-label="Dengarkan musik"><span id="mvmi"></span>Musik</button><button id="mvl" data-mv="lyric" aria-label="Lihat lirik"><span id="mvli"></span>Lirik</button><button id="mvv" data-mv="video" aria-label="Tonton video musik"><span id="mvvi"></span>Video</button></div>
       <div class="meta"><div class="t"><h3 id="ntit">—</h3><p><span id="nart"></span><button class="q" id="nq" data-qual aria-label="Ubah kualitas audio">HQ</button></p></div><button class="ib" id="neq" data-paudio aria-label="Sesuaikan audio & equalizer"></button><button class="ib like" id="nlike" data-like aria-label="Suka"></button></div>
       <div class="seekw"><input type="range" id="seek" min="0" max="1000" value="0" aria-label="Posisi lagu"></div>
       <div class="times"><span id="tcur">0:00</span><span id="tdur">0:00</span></div>
@@ -2015,7 +2024,7 @@ function meta(t){
  $('#mtit').textContent=$('#ntit').textContent=t.title;$('#mart').textContent=$('#nart').textContent=t.artist||'';
  $('#nfrom').textContent=t.album||(t.local?'File lokal':'Fayles');
  $('#nq').textContent=t.local?'LOKAL':S.quality==='high'?'HQ':'HEMAT';
- {const mt=$('#mvtog');if(mt){mt.style.display=isYt(t)?'flex':'none';$('#mvm').classList.add('on')}}
+ {const mt=$('#mvtog');if(mt){mt.style.display=isYt(t)?'flex':'none';}document.body.classList.remove('vidmode');if(typeof inlineVideo==='function')inlineVideo(false);$$('#mvtog button').forEach(b=>b.classList.toggle('on',b.dataset.mv==='music'));if(S.karaoke&&typeof setKaraoke==='function')setKaraoke(false)}
  ['#mlike','#nlike'].forEach(s=>{const b=$(s);b.dataset.lid=t.id;b.classList.toggle('on',isLiked(t.id));b.style.visibility=t.local?'hidden':''});
  $('#mini').classList.add('show');
  if(t.hue!=null)setHue(t.hue);else sampleHue(src,hash(t.title)%360);
@@ -2161,6 +2170,11 @@ let kaNode=null;function setKaraoke(on){S.karaoke=on;S.audio.karaoke=on;audioPus
  if(!NB){try{const a=au;if(a&&window.AudioContext){if(!kaNode){const ac=new AudioContext(),src=ac.createMediaElementSource(a),sp=ac.createChannelSplitter(2),inv=ac.createGain(),mg=ac.createChannelMerger(2),dry=ac.createGain(),wet=ac.createGain();inv.gain.value=-1;src.connect(dry);dry.connect(ac.destination);sp.connect(mg,0,0);sp.connect(inv,1);inv.connect(mg,0,0);mg.connect(wet);src.connect(sp);wet.connect(ac.destination);kaNode={dry,wet,ac}}kaNode.dry.gain.value=on?0:1;kaNode.wet.gain.value=on?1:0}}catch{}}
  $$('[data-kara]').forEach(b=>b.classList.toggle('on',on));toast(on?'Mode karaoke aktif — vokal dihilangkan':'Mode karaoke mati')}
 /* ---------- video musik ---------- */
+function inlineVideo(on){const box=$('#cvvid');if(!box)return;const el=$('#cvvidel');
+  if(!on){if(el){const t=el.currentTime||0;el.pause();el.removeAttribute('src');el.load();if(cur()&&t>1){E.seek(t);E.play()}}box.innerHTML='';return}
+  const t=cur();if(!t||!isYt(t))return;const at=Math.max(0,E.time()-0.3);if(E.playing())E.pause();
+  box.innerHTML=`<video id="cvvidel" src="api/video?id=${encodeURIComponent(t.id)}" controls autoplay playsinline></video>`;
+  const v=$('#cvvidel');if(v)v.addEventListener('loadedmetadata',()=>{if(at>1){try{v.currentTime=at}catch(e){}}},{once:true})}
 function openVideo(t){t=t||cur();if(!t||!isYt(t)){toast('Video tidak tersedia');return}if(!S.live){toast('Video butuh internet');return}const same=cur()&&cur().id===t.id,at=same?Math.max(0,E.time()-0.3):0;if(E.playing())E.pause();
  const v=$('#vidov');v.innerHTML=`<div class="vtop"><button class="ib" data-vclose aria-label="Kembali">${svg('back')}</button><span class="one"><b>${esc(t.title)}</b><small>${esc(t.artist||'')}</small></span></div><video id="videl" src="api/video?id=${encodeURIComponent(t.id)}" controls autoplay playsinline></video><p class="vnote">Video memakai lebih banyak kuota. Tutup untuk kembali ke audio.</p>`;
  v.classList.add('show');const el=$('#videl');el.addEventListener('loadedmetadata',()=>{if(at)try{el.currentTime=at}catch{}},{once:true});el.addEventListener('error',()=>toast('Video tidak bisa diputar untuk lagu ini'),{once:true});window._vidT=t}
@@ -2606,9 +2620,14 @@ https://github.com/affanndi/fayles/releases/latest`;if(NB)FaylesNative.share(t);
  if('askip' in d){hideAuth();return}
  if('offlib' in d){S.mePage=null;S.libTab='dl';go('lib');return}
  if(d.psty){S.pstyle=d.psty;LS.set('pstyle',d.psty);applyStyles();render();toast('Gaya pemutar: '+PSTY.find(x=>x[0]===d.psty)[1]);return}
+ if('mv' in d){const m=d.mv,tg=$$('#mvtog button');
+   if(m==='lyric'){document.body.classList.remove('vidmode');inlineVideo(false);tg.forEach(b=>b.classList.toggle('on',b.dataset.mv==='music'));openLf();return}
+   if(m==='video'){const t=cur();if(!t||!isYt(t)){toast('Video tidak tersedia untuk lagu ini');return}if(!S.live){toast('Video butuh internet');return}document.body.classList.add('vidmode');tg.forEach(b=>b.classList.toggle('on',b.dataset.mv==='video'));inlineVideo(true);return}
+   document.body.classList.remove('vidmode');tg.forEach(b=>b.classList.toggle('on',b.dataset.mv==='music'));inlineVideo(false);return}
  if('kara' in d){closeSheet();setKaraoke(!S.karaoke);return}
  if('bt' in d){closeSheet();if(NB&&FaylesNative.openBluetooth){try{FaylesNative.openBluetooth();toast('Pilih perangkat Bluetooth')}catch{toast('Buka Pengaturan ▸ Bluetooth di HP')}}else toast('Buka Pengaturan ▸ Bluetooth di HP');return}
- if('cast' in d){closeSheet();if(NB&&FaylesNative.openCast){try{FaylesNative.openCast();toast('Pilih layar / perangkat cast')}catch{toast('Buka Pengaturan ▸ Cast / Transmisikan layar')}}else toast('Buka Pengaturan ▸ Cast / Transmisikan layar');return}
+ if('cast' in d){openSheet(`<div class="grab"></div><h4 style="margin:2px 0 2px">Proyeksikan ke layar</h4><p class="sub" style="margin-bottom:10px">Tampilkan Fayles ke TV, monitor, atau proyektor.</p><div class="menu glass"><button class="mi" data-castgo><span class="ic">${svg('cast')}</span><span><b>Pilih layar / perangkat</b><small>Buka pemilih tampilan sistem</small></span></button></div><p class="note" style="font-size:12px;padding-top:10px">Pakai Smart View / Cast bawaan HP, atau sambungkan kabel ke monitor.</p>`);return}
+ if('castgo' in d){closeSheet();if(NB&&FaylesNative.openCast){try{FaylesNative.openCast()}catch(e){toast('Buka Pengaturan ▸ Cast / Transmisikan layar')}}else toast('Buka Pengaturan ▸ Cast / Transmisikan layar');return}
  if('pmv' in d){closeSheet();openVideo(cur());return}
  if('vclose' in d){closeVideo();return}
  if(d.plshare){const p=S.pls.find(x=>x.id===d.plshare);if(p)plShare(p);return}

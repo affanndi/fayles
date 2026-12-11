@@ -575,8 +575,12 @@ public class MainActivity extends Activity {
         // --- sambungkan perangkat (Bluetooth / Cast ke layar) ---
         @JavascriptInterface public void openBluetooth() {
             main.post(() -> {
-                try { startActivity(new Intent(android.provider.Settings.ACTION_BLUETOOTH_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); }
-                catch (Exception e) { try { startActivity(new Intent(android.provider.Settings.ACTION_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); } catch (Exception ignored) { } }
+                // Pemilih output media (speaker/earphone/Bluetooth) — Android 10+; jika tak ada, buka setelan Bluetooth.
+                try { startActivity(new Intent("android.settings.panel.action.MEDIA_OUTPUT").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); }
+                catch (Exception e) {
+                    try { startActivity(new Intent(android.provider.Settings.ACTION_BLUETOOTH_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); }
+                    catch (Exception e2) { try { startActivity(new Intent(android.provider.Settings.ACTION_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); } catch (Exception ignored) { } }
+                }
             });
         }
         @JavascriptInterface public void openCast() {
