@@ -64,7 +64,7 @@ final class KaraokeProcessor extends BaseAudioProcessor {
             base[k] = bandWeight(f);
             if (k > 0 && k < N / 2) base[N - k] = base[k];   // cermin spektrum
         }
-        reset();
+        clearState();
         return in;
     }
 
@@ -152,7 +152,7 @@ final class KaraokeProcessor extends BaseAudioProcessor {
         if (out.length < need) out = new float[need];
     }
 
-    private void reset() {
+    private void clearState() {
         fill = 0; outLen = 0;
         java.util.Arrays.fill(olaL, 0); java.util.Arrays.fill(olaR, 0);
         java.util.Arrays.fill(inL, 0); java.util.Arrays.fill(inR, 0);
@@ -160,8 +160,8 @@ final class KaraokeProcessor extends BaseAudioProcessor {
     }
 
     @Override
-    protected void onReset() { reset(); }
+    protected void onReset() { clearState(); }
 
     @Override
-    protected void onFlush() { reset(); }
+    protected void onFlush() { clearState(); }
 }
