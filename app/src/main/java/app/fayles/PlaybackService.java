@@ -86,7 +86,16 @@ public class PlaybackService extends MediaSessionService {
                 return spec;
             }
         });
-        player = new ExoPlayer.Builder(this)
+        androidx.media3.exoplayer.DefaultRenderersFactory rf = new androidx.media3.exoplayer.DefaultRenderersFactory(this) {
+            @Override
+            protected androidx.media3.exoplayer.audio.AudioSink buildAudioSink(android.content.Context c, boolean floatOut, boolean trackParams) {
+                return new androidx.media3.exoplayer.audio.DefaultAudioSink.Builder(c)
+                        .setAudioProcessors(new androidx.media3.common.audio.AudioProcessor[]{new KaraokeProcessor()})
+                        .setEnableAudioTrackPlaybackParams(trackParams)
+                        .build();
+            }
+        };
+        player = new ExoPlayer.Builder(this, rf)
                 .setMediaSourceFactory(new DefaultMediaSourceFactory(this).setDataSourceFactory(resolving))
                 .setAudioAttributes(new AudioAttributes.Builder()
                         .setUsage(C.USAGE_MEDIA).setContentType(C.AUDIO_CONTENT_TYPE_MUSIC).build(), true)
@@ -191,6 +200,7 @@ public class PlaybackService extends MediaSessionService {
         virtLv = clamp(o.optInt("virt", virtLv));
         loudLv = clamp(o.optInt("loud", loudLv));
         reverbPreset = Math.max(0, Math.min(6, o.optInt("reverb", reverbPreset)));
+        if (o.has("karaoke")) KaraokeProcessor.enabled = o.optBoolean("karaoke", false);
         if (player != null) {
             player.setSkipSilenceEnabled(o.optBoolean("skipSilence", false));
             if (eq == null) attachEq(player.getAudioSessionId()); else applyFx();

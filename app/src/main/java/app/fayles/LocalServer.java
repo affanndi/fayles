@@ -175,6 +175,7 @@ final class LocalServer {
                     return;
                 }
                 if (ep.equals("stream")) { stream(out, q.get("id"), h.get("range")); return; }
+                if (ep.equals("video")) { video(out, q.get("id"), h.get("range")); return; }
                 if (ep.equals("dl")) { json(out, 200, dlStart(q.get("id"))); return; }
                 if (ep.equals("dlstat")) { json(out, 200, dlStat()); return; }
                 if (ep.equals("dldel")) { dlDel(q.get("id"), "1".equals(q.get("all"))); json(out, 200, dlStat()); return; }
@@ -340,6 +341,27 @@ final class LocalServer {
             while (left > 0) { int n = raf.read(buf, 0, (int) Math.min(buf.length, left)); if (n < 0) break; out.write(buf, 0, n); left -= n; }
         }
         out.flush();
+    }
+
+    private static void video(OutputStream out, String id, String range) throws Exception {
+        if (id == null || !id.matches("[\\w-]{11}")) { json(out, 400, "{\"error\":\"id tidak valid\"}"); return; }
+        Yt.Stream st = new Yt.Stream();
+        st.url = Np.videoUrl(id);
+        st.ua = Np.UA;
+        st.mime = "video/mp4";
+        HttpURLConnection c = open(st, range);
+        int code = c.getResponseCode();
+        StringBuilder head = new StringBuilder("HTTP/1.1 ").append(code).append(' ').append(reason(code))
+                .append("\r\nContent-Type: video/mp4\r\nAccept-Ranges: bytes\r\nCache-Control: no-store\r\nConnection: close\r\n");
+        String cl = c.getHeaderField("Content-Length"), cr = c.getHeaderField("Content-Range");
+        if (cl != null) head.append("Content-Length: ").append(cl).append("\r\n");
+        if (cr != null) head.append("Content-Range: ").append(cr).append("\r\n");
+        head.append("\r\n");
+        out.write(head.toString().getBytes(StandardCharsets.ISO_8859_1));
+        InputStream in = code < 400 ? c.getInputStream() : c.getErrorStream();
+        if (in != null) { byte[] buf = new byte[65536]; int n; try { while ((n = in.read(buf)) > 0) out.write(buf, 0, n); } finally { in.close(); } }
+        out.flush();
+        c.disconnect();
     }
 
     private static void stream(OutputStream out, String id, String range) throws Exception {

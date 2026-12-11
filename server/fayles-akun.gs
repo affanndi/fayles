@@ -41,6 +41,7 @@ function doPost(e) {
  */
 function verify_(env) {
   if (!env || typeof env.p !== 'string') throw new Error('Permintaan tidak valid');
+  if (env.p.length > 600000) throw new Error('Permintaan terlalu besar');
   const secret = PropertiesService.getScriptProperties().getProperty('APP_SECRET');
   if (secret) {
     const ts = Number(env.ts || 0);
@@ -66,7 +67,7 @@ function rateOk_(name, max) {
 
 function json_(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
 
-const NOLOCK = ['hb', 'user_random', 'game_top', 'social', 'user_search', 'user_profile', 'chat_list', 'chat_get', 'chat_send', 'np_set', 'photos', 'notifs', 'inbox', 'chat_react', 'match', 'chat_prefs', 'chat_del'];
+const NOLOCK = ['pl_get', 'hb', 'user_random', 'game_top', 'social', 'user_search', 'user_profile', 'chat_list', 'chat_get', 'chat_send', 'np_set', 'photos', 'notifs', 'inbox', 'chat_react', 'match', 'chat_prefs', 'chat_del'];
 
 function handle_(b) {
   switch (b.action) {
@@ -81,6 +82,8 @@ function handle_(b) {
     case 'load': return load_(b);
     case 'logout': return logout_(b);
     case 'profile': return profile_(b);
+    case 'pl_share': return plShare_(b);
+    case 'pl_get': return plGet_(b);
     case 'admin_users': case 'admin_badge': case 'admin_announce': case 'admin_mail': return admin_(b);
     case 'social': case 'user_search': case 'user_profile': case 'follow': case 'privacy': case 'np_set':
     case 'chat_list': case 'chat_get': case 'chat_send': case 'photos': case 'notifs': case 'friend_req': case 'req_answer': case 'inbox': case 'chat_react': case 'match': case 'chat_prefs': case 'chat_del':
@@ -174,6 +177,32 @@ const validPass_ = p => typeof p === 'string' && p.length >= 8 && /[A-Za-z]/.tes
 // ---------- aksi ----------
 const googleMail_ = e => /@(gmail|googlemail)\.com$/.test(e);
 // Kode verifikasi pendaftaran: memastikan email benar-benar ada & milik pendaftar.
+/* ---------- bagikan playlist antar pengguna ---------- */
+function plSheet_() { return sheet_('Playlist Dibagikan', ['Kode', 'ID pemilik', 'Nama', 'Lagu (JSON)', 'Waktu', 'Diimpor']); }
+function plShare_(b) {
+  const s = byToken_(b.token);
+  if (!s) return { ok: false, code: 'AUTH', message: 'Masuk dulu untuk membagikan playlist.' };
+  if (!rateOk_('plshare:' + s.email, 20)) return { ok: false, code: 'RATE', message: 'Terlalu sering. Coba lagi nanti.' };
+  const name = String(b.name || 'Playlist').trim().slice(0, 80);
+  const tr = (Array.isArray(b.tracks) ? b.tracks : []).slice(0, 300).map(t => ({ id: String(t.id || '').slice(0, 20), title: String(t.title || '').slice(0, 150), artist: String(t.artist || '').slice(0, 150), thumb: /^https:\/\//.test(String(t.thumb || '')) ? String(t.thumb).slice(0, 400) : '', dur: Math.max(0, Math.min(36000, Number(t.dur) || 0)) })).filter(t => t.title);
+  if (!tr.length) return { ok: false, message: 'Playlist kosong.' };
+  const abc = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  let code = ''; for (let i = 0; i < 8; i++) code += abc[Math.floor(Math.random() * abc.length)];
+  plSheet_().appendRow([code, uidOf_(findUser_(s.email)), name, JSON.stringify(tr), new Date(), 0]);
+  return { ok: true, code: code };
+}
+function plGet_(b) {
+  const code = String(b.code || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+  if (code.length < 6) return { ok: false, message: 'Kode tidak valid.' };
+  if (!rateOk_('plget', 300)) return { ok: false, code: 'RATE', message: 'Sedang ramai. Coba lagi.' };
+  const v = plSheet_().getDataRange().getValues();
+  for (let i = 1; i < v.length; i++) if (String(v[i][0]) === code) {
+    let owner = ''; try { const u = allUsers_().find(x => String(x.v[12]) === String(v[i][1])); owner = u ? u.v[1] : ''; } catch (e) { }
+    return { ok: true, name: v[i][2], owner: owner, tracks: JSON.parse(v[i][3] || '[]') };
+  }
+  return { ok: false, message: 'Playlist tidak ditemukan. Periksa kodenya.' };
+}
+
 function regCode_(b) {
   const email = norm_(b.email);
   if (!validEmail_(email)) return { ok: false, code: 'EMAIL', message: 'Format email tidak valid.' };

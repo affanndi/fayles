@@ -43,6 +43,37 @@ final class Np {
 
     static void forget(String id) { cache.remove(id + "|high"); cache.remove(id + "|data"); }
 
+    /** URL video musik (mp4 berisi gambar + suara), maks 720p; hemat data → 360p. */
+    static String videoUrl(String id) throws IOException {
+        String key = "v|" + id + "|" + quality;
+        Audio c = cache.get(key);
+        if (c != null && c.exp > System.currentTimeMillis()) return c.url;
+        init();
+        try {
+            StreamInfo info = StreamInfo.getInfo(ServiceList.YouTube, "https://www.youtube.com/watch?v=" + id);
+            int cap = "data".equals(quality) ? 360 : 720;
+            org.schabi.newpipe.extractor.stream.VideoStream best = null;
+            int bh = 0;
+            for (org.schabi.newpipe.extractor.stream.VideoStream v : info.getVideoStreams()) {
+                if (!v.isUrl() || v.getDeliveryMethod() != DeliveryMethod.PROGRESSIVE_HTTP) continue;
+                int h = 0;
+                try { h = Integer.parseInt(v.getResolution().replaceAll("p.*", "").replaceAll("\\D", "")); } catch (Exception ignored) { }
+                if (h > cap) continue;
+                if (best == null || h > bh) { best = v; bh = h; }
+            }
+            if (best == null) throw new IOException("Video tidak tersedia untuk lagu ini");
+            Audio r = new Audio();
+            r.url = best.getContent();
+            r.exp = System.currentTimeMillis() + 3 * 3600_000L;
+            cache.put(key, r);
+            return r.url;
+        } catch (IOException e) {
+            throw e;
+        } catch (Exception e) {
+            throw new IOException("YouTube: " + e.getMessage(), e);
+        }
+    }
+
     static String audioUrl(String id) throws IOException {
         String key = id + "|" + quality;
         Audio c = cache.get(key);
