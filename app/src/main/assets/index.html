@@ -33,7 +33,7 @@ svg{display:block}
 .bg i{position:absolute;border-radius:50%;filter:blur(90px);opacity:var(--blob);transition:background 1.4s}
 .b1{width:70vmax;height:70vmax;left:-32vmax;top:-40vmax;background:hsl(var(--h1) 75% 50%)}
 .b2{width:55vmax;height:55vmax;right:-32vmax;top:20vh;background:hsl(var(--h2) 70% 50%)}
-.glass{position:relative;background:linear-gradient(150deg,var(--gA),var(--gB) 55%,var(--gA));-webkit-backdrop-filter:blur(26px) saturate(170%);backdrop-filter:blur(26px) saturate(170%);border:1px solid var(--gb);box-shadow:inset 0 1px 0 var(--hi),var(--sh)}
+.glass{position:relative;background:linear-gradient(150deg,var(--gA),var(--gB) 46%,var(--gA));-webkit-backdrop-filter:blur(30px) saturate(188%);backdrop-filter:blur(30px) saturate(188%);border:1px solid var(--gb);box-shadow:inset 0 1px 0 var(--hi),inset 0 0 0 1px var(--gb),var(--sh)}
 .one{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 
 .top{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:6px;padding:10px 12px 10px 16px;transition:background .3s}
@@ -315,7 +315,11 @@ body[data-ns=garis] .tabs button.on{color:var(--acc)}
 :root[data-theme=light] .npbg{opacity:.4}
 .npbg::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,transparent,var(--bg) 85%)}
 .npin{position:relative;height:100%;overflow-y:auto;max-width:1160px;margin:0 auto;padding:10px 20px 30px;display:grid;grid-template-columns:minmax(0,1fr);gap:14px;align-content:start;scrollbar-width:none}
-.nptop{display:flex;align-items:center;gap:8px;grid-column:1/-1;position:sticky;top:0;z-index:6;margin:-10px -20px 0;padding:12px 20px 9px;background:linear-gradient(180deg,var(--bg) 60%,transparent);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
+.nptop{display:flex;align-items:center;gap:10px;grid-column:1/-1;position:sticky;top:0;z-index:6;margin:-10px -20px 2px;padding:14px 20px 14px;background:linear-gradient(180deg,var(--bg) 34%,color-mix(in srgb,var(--bg) 48%,transparent) 68%,transparent)}
+.nptop>div{flex:1;min-width:0;text-align:center}
+.nptop>div small{font-size:10.5px;letter-spacing:1.2px;opacity:.6}
+.nptop>div b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:15px;margin-top:1px}
+@media(max-width:560px){.nptop{padding:12px 20px 12px;gap:6px}.nptop>div b{font-size:14px}}
 .np .q{cursor:pointer}.np .q:active{transform:scale(.92)}
 .nptop>div{flex:1;text-align:center;overflow:hidden}
 .nptop small{display:block;font-size:11px;color:var(--mute);font-weight:700;letter-spacing:.04em}
@@ -342,6 +346,17 @@ body.lite .wavev i{animation:none;transform:scaleY(.4)}
 input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:30px;background:transparent;margin:12px 0 0;cursor:pointer}
 input[type=range]::-webkit-slider-runnable-track{height:5px;border-radius:5px;background:linear-gradient(90deg,var(--acc) var(--p,0%),var(--t2) var(--p,0%))}
 input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:15px;height:15px;border-radius:50%;background:var(--acc);margin-top:-5px;box-shadow:0 2px 8px rgba(0,0,0,.35)}
+/* bar durasi gaya gelombang mengalir ("ular") — ringan, hanya CSS mask */
+.seekw{position:relative;height:30px;margin:12px 0 0;--sw:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 20'%3E%3Cpath d='M0 10 Q12 2 24 10 T48 10' fill='none' stroke='black' stroke-width='4' stroke-linecap='round'/%3E%3C/svg%3E")}
+.seekw::before,.seekw::after{content:"";position:absolute;left:0;top:0;bottom:0;pointer-events:none;-webkit-mask:var(--sw) repeat-x center/48px 20px;mask:var(--sw) repeat-x center/48px 20px;animation:swflow .5s linear infinite}
+.seekw::before{right:0;background:var(--t2)}
+.seekw::after{width:var(--p,0%);background:var(--acc)}
+@keyframes swflow{to{-webkit-mask-position-x:-48px;mask-position-x:-48px}}
+body.lite .seekw::before,body.lite .seekw::after{animation:none}
+.seekw #seek{position:relative;z-index:2;margin:0;height:30px}
+.seekw #seek::-webkit-slider-runnable-track{background:transparent}
+.seekw #seek::-moz-range-track{background:transparent}
+.seekw #seek::-webkit-slider-thumb{box-shadow:0 0 0 3px var(--bg),0 2px 8px rgba(0,0,0,.4)}
 .times{display:flex;justify-content:space-between;font-size:12px;color:var(--mute);font-variant-numeric:tabular-nums}
 .ctrl{display:flex;align-items:center;justify-content:space-between;margin-top:8px}
 .ctrl .ib svg{width:27px;height:27px}
@@ -469,6 +484,9 @@ body.lite .hero .art{animation:none}
 .ib:active{transform:scale(.9)}
 .sheet.show>.menu,.sheet.show>.bar,.sheet.show>.cnt,.sheet.show>.rnow,.sheet.show>.profhero{animation:shRise .34s cubic-bezier(.2,1,.3,1) both}
 @keyframes shRise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+main#view{animation:navRise .34s cubic-bezier(.2,.85,.25,1)}
+@keyframes navRise{from{opacity:0;transform:translateY(9px)}to{opacity:1;transform:none}}
+body.lite main#view{animation:none}
 body.lite .sheet.show>*{animation:none!important}
 .filterbar{display:flex;align-items:center;gap:10px;padding:10px 16px 0}
 .lf{position:fixed;inset:0;z-index:60;display:none;flex-direction:column;background:#07070a;color:#fff;overflow:hidden}
@@ -803,7 +821,7 @@ body.inchat .chd{border-radius:0 0 22px 22px;padding-top:max(10px,env(safe-area-
       <img class="cover" id="ncov" alt="">
       <div class="mvtog glass" id="mvtog" aria-hidden="true"><button class="on" id="mvm" aria-label="Dengarkan musik"><span id="mvmi"></span>Musik</button><button id="mvv" data-sm="vid" aria-label="Tonton video musik"><span id="mvvi"></span>Video</button></div>
       <div class="meta"><div class="t"><h3 id="ntit">—</h3><p><span id="nart"></span><button class="q" id="nq" data-qual aria-label="Ubah kualitas audio">HQ</button></p></div><button class="ib" id="neq" data-paudio aria-label="Sesuaikan audio & equalizer"></button><button class="ib like" id="nlike" data-like aria-label="Suka"></button></div>
-      <input type="range" id="seek" min="0" max="1000" value="0" aria-label="Posisi lagu">
+      <div class="seekw"><input type="range" id="seek" min="0" max="1000" value="0" aria-label="Posisi lagu"></div>
       <div class="times"><span id="tcur">0:00</span><span id="tdur">0:00</span></div>
       <div class="wavev" id="wavev" aria-hidden="true"></div>
       <div class="ctrl"><button class="ib" id="shuf" aria-label="Acak"></button><button class="ib" id="prev" aria-label="Sebelumnya"></button><button class="big" id="pp" aria-label="Putar atau jeda"></button><button class="ib" id="nxt" aria-label="Berikutnya"></button><button class="ib" id="rep" aria-label="Ulangi"></button></div>
@@ -1130,13 +1148,13 @@ async function storeInfo(){try{if(navigator.storage&&navigator.storage.estimate)
 const PSTY=[['cd','CD Pelangi','📀'],['aura','Aura','🔮'],['refleksi','Refleksi','🪞'],['klasik','Klasik','🎵'],['vinyl','Vinyl','💿'],['minimal','Minimal','◻️'],['imersif','Imersif','🖼️'],['kaset','Kaset','📼'],['polaroid','Polaroid','📸'],['neon','Neon','🌌'],['tumpuk','Tumpukan','🃏'],['ambient','Ambient','🫧'],['galeri','Galeri','🏛️'],['heksa','Heksagon','🔷']];
 const NSTY=[['float','Melayang','🫧'],['bar','Bar penuh','▭'],['ikon','Ikon saja','●'],['garis','Garis','―'],['pulau','Pulau','🏝️'],['neon','Neon','✨'],['kotak','Kotak','▦'],['titik','Titik','•']];
 const SKINS=[['fayles','Fayles'],['material','Google (Material)'],['apple','Apple Music']];S.skin=LS.get('skin','fayles');document.body.dataset.skin=S.skin;
-S.liteSet=LS.get('lite','on');S.lite=S.liteSet==='on'||(S.liteSet==='auto'&&((navigator.deviceMemory&&navigator.deviceMemory<=3)||(navigator.hardwareConcurrency&&navigator.hardwareConcurrency<=4)||/Android [4-7]\./.test(navigator.userAgent)));document.body.classList.toggle('lite',!!S.lite);document.body.classList.toggle('ultra',S.liteSet==='ultra');
-S.pstyle=LS.get('pstyle','klasik');S.nstyle=LS.get('nstyle','float');document.body.dataset.ps=S.pstyle;document.body.dataset.ns=S.nstyle;
+S.liteSet=LS.get('lite','auto');if(S.liteSet==='ultra')S.liteSet='off';S.lite=S.liteSet==='on'||(S.liteSet==='auto'&&((navigator.deviceMemory&&navigator.deviceMemory<=3)||(navigator.hardwareConcurrency&&navigator.hardwareConcurrency<=4)||/Android [4-7]\./.test(navigator.userAgent)));document.body.classList.toggle('lite',!!S.lite);
+S.pstyle=LS.get('pstyle','ambient');S.nstyle=LS.get('nstyle','float');document.body.dataset.ps=S.pstyle;document.body.dataset.ns=S.nstyle;
 function applyStyles(){document.body.dataset.ps=S.pstyle;document.body.dataset.ns=S.nstyle;setTimeout(()=>{try{movePill&&movePill()}catch{}},60)}
 const styleH=()=>`<div class="grp">BAHASA</div><div class="pad" style="margin-bottom:6px"><select class="sel" id="langsel">${LANGS.map(([v,l])=>`<option value="${v}" ${S.langSet===v?'selected':''}>${l}${v==='auto'?' — '+({id:'Indonesia',ms:'Melayu',en:'English'})[devLang()]:''}</option>`).join('')}</select></div>
  <div class="grp">GAYA APLIKASI</div><div class="stygrid s3">${SKINS.map(([v,l])=>`<button class="styc ${S.skin===v?'on':''}" data-skin="${v}"><span class="stypv sk-${v}"><i></i><b></b><u></u></span><span>${l}</span></button>`).join('')}</div>
  <div class="grp">GAYA PEMUTAR</div><div class="stygrid">${PSTY.map(([v,l,e])=>`<button class="styc ${S.pstyle===v?'on':''}" data-psty="${v}"><span class="stypv ps-${v}"><i></i><b></b><u></u></span><span>${e} ${l}</span></button>`).join('')}</div>
- <div class="grp">PERFORMA</div><div class="pad" style="margin-bottom:6px"><div class="seg" style="display:flex">${[['auto','Otomatis'],['on','Ringan'],['off','Penuh'],['ultra','Ultra']].map(([v,l])=>`<button style="flex:1" data-lite="${v}" class="${S.liteSet===v?'on':''}">${l}</button>`).join('')}</div><p class="note" style="padding:8px 2px 0;font-size:12px">Ringan mematikan efek kaca buram & animasi berat (lebih lancar, hemat baterai). Ultra menambah kaca lebih tebal & latar aurora yang lebih kaya untuk HP kencang.${S.liteSet==='auto'?(S.lite?' Sekarang aktif untuk perangkat ini.':' Sekarang tidak aktif.'):''}</p></div>
+ <div class="grp">PERFORMA</div><div class="pad" style="margin-bottom:6px"><div class="seg" style="display:flex">${[['auto','Otomatis'],['on','Ringan'],['off','Penuh']].map(([v,l])=>`<button style="flex:1" data-lite="${v}" class="${S.liteSet===v?'on':''}">${l}</button>`).join('')}</div><p class="note" style="padding:8px 2px 0;font-size:12px">Ringan mematikan efek kaca buram & animasi berat (lebih lancar, hemat baterai). Penuh menampilkan kaca cair penuh.${S.liteSet==='auto'?(S.lite?' Sekarang: ringan untuk perangkat ini.':' Sekarang: penuh.'):''}</p></div>
  <div class="grp">GAYA NAVIGASI</div><div class="stygrid">${NSTY.map(([v,l,e])=>`<button class="styc ${S.nstyle===v?'on':''}" data-nsty="${v}"><span class="stypv nv-${v}"><i></i><i></i><i></i><i></i></span><span>${e} ${l}</span></button>`).join('')}</div>`;
 function libData(){
  const yt=S.ytAcct&&S.ytAcct.loggedIn;
@@ -2030,7 +2048,7 @@ let tkLast=0;function tick(now){
  const t0=cur();
  if(t0){const t=E.time(),d=E.dur(),p=d?Math.min(1,t/d):0;
   $('#mpp').style.setProperty('--p',p.toFixed(4));$('#mbi').style.width=(p*100).toFixed(2)+'%';
-  if(!drag){const s=$('#seek');s.value=Math.round(p*1000);s.style.setProperty('--p',(p*100)+'%');$('#tcur').textContent=fmt(t)}
+  if(!drag){const s=$('#seek');s.value=Math.round(p*1000);s.style.setProperty('--p',(p*100)+'%');s.parentElement.style.setProperty('--p',(p*100)+'%');$('#tcur').textContent=fmt(t)}
   $('#tdur').textContent=fmt(d);syncLyr(t);
   if($('#lf').classList.contains('show')){$('#lfbi').style.width=(p*100)+'%';$('#lfc').textContent=fmt(t);$('#lfd').textContent=fmt(d)}
   if(mode()!=='native'&&E.playing()&&!t0.local){const before=S.counted===t0.id;addListen(t0,dt*1000,!before&&t>30?1:0);if(!before&&t>30){S.counted=t0.id;const mo=S.months[monthKey()];if(mo)mo._h[new Date().getHours()]+=0}const mo=S.months[monthKey()];if(mo&&mo._h)mo._h[new Date().getHours()]+=dt*1000}
@@ -2592,7 +2610,7 @@ https://github.com/affanndi/fayles/releases/latest`;if(NB)FaylesNative.share(t);
  if('askip' in d){hideAuth();return}
  if('offlib' in d){S.mePage=null;S.libTab='dl';go('lib');return}
  if(d.psty){S.pstyle=d.psty;LS.set('pstyle',d.psty);applyStyles();render();toast('Gaya pemutar: '+PSTY.find(x=>x[0]===d.psty)[1]);return}
- if(d.lite){S.liteSet=d.lite;LS.set('lite',d.lite);S.lite=d.lite==='on'||(d.lite==='auto'&&((navigator.deviceMemory&&navigator.deviceMemory<=3)||(navigator.hardwareConcurrency&&navigator.hardwareConcurrency<=4)));document.body.classList.toggle('lite',!!S.lite);document.body.classList.toggle('ultra',d.lite==='ultra');render();return}
+ if(d.lite){S.liteSet=d.lite;LS.set('lite',d.lite);S.lite=d.lite==='on'||(d.lite==='auto'&&((navigator.deviceMemory&&navigator.deviceMemory<=3)||(navigator.hardwareConcurrency&&navigator.hardwareConcurrency<=4)));document.body.classList.toggle('lite',!!S.lite);render();return}
  if('kara' in d){closeSheet();setKaraoke(!S.karaoke);return}
  if('bt' in d){closeSheet();if(NB&&FaylesNative.openBluetooth){try{FaylesNative.openBluetooth();toast('Pilih perangkat Bluetooth')}catch{toast('Buka Pengaturan ▸ Bluetooth di HP')}}else toast('Buka Pengaturan ▸ Bluetooth di HP');return}
  if('cast' in d){closeSheet();if(NB&&FaylesNative.openCast){try{FaylesNative.openCast();toast('Pilih layar / perangkat cast')}catch{toast('Buka Pengaturan ▸ Cast / Transmisikan layar')}}else toast('Buka Pengaturan ▸ Cast / Transmisikan layar');return}
@@ -2708,7 +2726,7 @@ $('#shuf').onclick=()=>{S.shuffle=!S.shuffle;updModes();if(S.shuffle)smartShuffl
 $('#rep').onclick=()=>{S.repeat=(S.repeat+1)%3;if(S.nativeQ)FaylesNative.setRepeat(S.repeat);updModes();toast(['Ulangi mati','Ulangi semua','Ulangi satu lagu'][S.repeat])};
 const sk=$('#seek');
 $('#mbar').addEventListener('click',e=>{e.stopPropagation();const r=e.currentTarget.getBoundingClientRect(),d=E.dur();if(d)E.seek(Math.max(0,Math.min(1,(e.clientX-r.left)/r.width))*d)});
-sk.addEventListener('input',()=>{drag=true;const p=sk.value/1000;sk.style.setProperty('--p',p*100+'%');$('#tcur').textContent=fmt(p*E.dur())});
+sk.addEventListener('input',()=>{drag=true;const p=sk.value/1000;sk.style.setProperty('--p',p*100+'%');sk.parentElement.style.setProperty('--p',p*100+'%');$('#tcur').textContent=fmt(p*E.dur())});
 sk.addEventListener('change',()=>{E.seek(sk.value/1000*E.dur());drag=false});
 $('#file').addEventListener('change',e=>{
  const fs=[...e.target.files];if(!fs.length)return;
