@@ -117,7 +117,7 @@ final class KaraokeProcessor extends BaseAudioProcessor {
                 double dot = lr * rr + li * ri;                               // Re(L·konj R)
                 double coh = 2 * dot / (pL + pR + EPS);                        // 1 = persis di tengah
                 double c = coh < 0 ? 0 : coh > 1 ? 1 : coh;
-                c = c * 1.35; if (c > 1) c = 1;                                // lebih agresif menangkap pita tengah
+                c = c * 1.6; if (c > 1) c = 1;                                 // lebih agresif menangkap pita tengah
                 c = c * c * (3 - 2 * c);                                       // smoothstep: pertajam
                 double m = base[k] * c * st;                                   // bobot buang
                 double mh = m > hold[k] ? m : hold[k] * 0.84;                  // tahan: vokal berkelanjutan hilang lebih bersih
@@ -130,8 +130,10 @@ final class KaraokeProcessor extends BaseAudioProcessor {
         } else {
             // mati: rekonstruksi apa adanya (hanya untuk menjaga latensi tetap seragam)
         }
+        // makeup gain saat karaoke aktif: mengembalikan kekerasan musik yang turun karena energi tengah dibuang
+        double g = on ? 1.45 : 1.0;
         for (int n = 0; n < N; n++) {
-            double w = win[n] * scale;
+            double w = win[n] * scale * g;
             olaL[n] += reL[n] * w;
             olaR[n] += reR[n] * w;
         }
