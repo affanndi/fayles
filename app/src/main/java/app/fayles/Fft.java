@@ -32,4 +32,13 @@ final class Fft {
             }
         }
     }
+
+    /** FFT balik (dipakai mode karaoke). Menimpa isi re/im dengan sinyal domain waktu. */
+    static void inverse(double[] re, double[] im) {
+        int n = re.length;
+        for (int i = 0; i < n; i++) im[i] = -im[i];
+        transform(re, im);
+        double inv = 1.0 / n;
+        for (int i = 0; i < n; i++) { re[i] *= inv; im[i] = -im[i] * inv; }
+    }
 }

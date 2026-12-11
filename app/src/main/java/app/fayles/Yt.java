@@ -336,7 +336,7 @@ final class Yt {
             }
             case "spotify": return spotify(Yt.dflt(q, "url", ""));
             case "qr": return qr(Yt.dflt(q, "t", ""));
-            case "lyrics": return lyrics(Yt.dflt(q, "title", ""), Yt.dflt(q, "artist", ""), Yt.dflt(q, "dur", "0"));
+            case "lyrics": return lyrics(Yt.dflt(q, "title", ""), Yt.dflt(q, "artist", ""), Yt.dflt(q, "dur", "0"), Yt.dflt(q, "id", ""));
             default: return null;
         }
     }
@@ -542,7 +542,7 @@ final class Yt {
         try { return URLEncoder.encode(s, "UTF-8"); } catch (Exception e) { return ""; }
     }
 
-    static JSONObject lyrics(String title, String artist, String dur) throws Exception {
+    static JSONObject lyrics(String title, String artist, String dur, String id) throws Exception {
         Map<String, String> h = new HashMap<>();
         h.put("User-Agent", "Fayles/1.0");
         String t = title.replaceAll("(?i)\\s*[(\\[](official|lyric|video|audio|mv|feat|ft\\.)[^)\\]]*[)\\]]", "").trim();
@@ -564,7 +564,62 @@ final class Yt {
         }
         String synced = j == null || j.isNull("syncedLyrics") ? "" : j.optString("syncedLyrics", "");
         String plain = j == null || j.isNull("plainLyrics") ? "" : j.optString("plainLyrics", "");
+        // Cadangan 1: cari di LRCLIB hanya dengan judul (tanpa artis) — menolong lagu yang nama artisnya beda penulisan.
+        if (synced.isEmpty() && plain.isEmpty()) {
+            try {
+                String s = http("GET", "https://lrclib.net/api/search?q=" + enc(t), null, h);
+                JSONArray arr = s == null ? new JSONArray() : new JSONArray(s);
+                JSONObject bestSync = null, bestPlain = null; int bestDd = Integer.MAX_VALUE;
+                for (int i = 0; i < arr.length() && i < 20; i++) {
+                    JSONObject x = arr.optJSONObject(i);
+                    if (x == null) continue;
+                    int dd = d > 0 ? Math.abs((int) Math.round(x.optDouble("duration", 0)) - d) : 0;
+                    boolean hasSync = !x.optString("syncedLyrics").isEmpty() && !"null".equals(x.optString("syncedLyrics"));
+                    if (hasSync && dd < bestDd) { bestSync = x; bestDd = dd; }
+                    if (bestPlain == null && !x.optString("plainLyrics").isEmpty()) bestPlain = x;
+                }
+                JSONObject pick = bestSync != null ? bestSync : bestPlain;
+                if (pick != null) {
+                    synced = pick.isNull("syncedLyrics") ? "" : pick.optString("syncedLyrics", "");
+                    plain = pick.isNull("plainLyrics") ? "" : pick.optString("plainLyrics", "");
+                }
+            } catch (Exception ignored) { }
+        }
+        // Cadangan 2: kalau LRCLIB tetap kosong, ambil lirik dari YouTube Music (banyak lagu tercakup di sini).
+        if (synced.isEmpty() && plain.isEmpty() && id != null && id.matches("[\\w-]{11}")) {
+            try { plain = ytmusicLyrics(id); } catch (Exception ignored) { }
+        }
         return new JSONObject().put("synced", synced).put("plain", plain);
+    }
+
+    /** Lirik teks dari YouTube Music: next -> cari tab Lirik -> browse id lirik -> ambil deskripsi. */
+    static String ytmusicLyrics(String id) throws Exception {
+        JSONObject nx = yt("next", new JSONObject().put("videoId", id).put("playlistId", "RDAMVM" + id).put("isAudioOnly", true));
+        String browseId = "";
+        for (Object o : all(nx, "tabRenderer")) {
+            if (!(o instanceof JSONObject)) continue;
+            JSONObject tab = (JSONObject) o;
+            String label = txt(tab.opt("title"));
+            Object be = first(tab.opt("endpoint"), "browseId");
+            String bid = be instanceof String ? (String) be : "";
+            if (bid.startsWith("MPLYt")) { browseId = bid; break; }
+            if (browseId.isEmpty() && (label.equalsIgnoreCase("Lirik") || label.equalsIgnoreCase("Lyrics")) && !bid.isEmpty()) browseId = bid;
+        }
+        if (browseId.isEmpty()) return "";
+        JSONObject lj = yt("browse", new JSONObject().put("browseId", browseId));
+        Object shelf = first(lj, "musicDescriptionShelfRenderer");
+        if (shelf instanceof JSONObject) {
+            String text = txt(((JSONObject) shelf).opt("description"));
+            if (!text.isEmpty()) return text;
+        }
+        // sebagian memakai struktur baris bertimbang (timed) — gabungkan teksnya saja
+        StringBuilder sb = new StringBuilder();
+        for (Object o : all(lj, "lyricLineRenderer")) {
+            if (!(o instanceof JSONObject)) continue;
+            String line = txt(((JSONObject) o).opt("line"));
+            if (!line.isEmpty()) { if (sb.length() > 0) sb.append('\n'); sb.append(line); }
+        }
+        return sb.toString();
     }
 
 

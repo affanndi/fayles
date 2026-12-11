@@ -52,16 +52,19 @@ final class Np {
         try {
             StreamInfo info = StreamInfo.getInfo(ServiceList.YouTube, "https://www.youtube.com/watch?v=" + id);
             int cap = "data".equals(quality) ? 360 : 720;
-            org.schabi.newpipe.extractor.stream.VideoStream best = null;
-            int bh = 0;
+            // Utamakan resolusi tertinggi yang ≤ cap; kalau tidak ada yang muat, ambil progressive apa pun
+            // (resolusi terendah) supaya sebanyak mungkin lagu tetap bisa diputar sebagai video.
+            org.schabi.newpipe.extractor.stream.VideoStream best = null, anyLow = null;
+            int bh = 0, lowH = Integer.MAX_VALUE;
             for (org.schabi.newpipe.extractor.stream.VideoStream v : info.getVideoStreams()) {
                 if (!v.isUrl() || v.getDeliveryMethod() != DeliveryMethod.PROGRESSIVE_HTTP) continue;
                 int h = 0;
                 try { h = Integer.parseInt(v.getResolution().replaceAll("p.*", "").replaceAll("\\D", "")); } catch (Exception ignored) { }
-                if (h > cap) continue;
-                if (best == null || h > bh) { best = v; bh = h; }
+                if (anyLow == null || h < lowH) { anyLow = v; lowH = h; }
+                if (h <= cap && (best == null || h > bh)) { best = v; bh = h; }
             }
-            if (best == null) throw new IOException("Video tidak tersedia untuk lagu ini");
+            if (best == null) best = anyLow;
+            if (best == null) throw new IOException("Lagu ini hanya tersedia sebagai audio (tidak ada versi videonya).");
             Audio r = new Audio();
             r.url = best.getContent();
             r.exp = System.currentTimeMillis() + 3 * 3600_000L;

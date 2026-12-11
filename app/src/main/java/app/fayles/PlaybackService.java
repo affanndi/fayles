@@ -120,6 +120,10 @@ public class PlaybackService extends MediaSessionService {
             @Override
             public void onPlaybackStateChanged(int state) {
                 if (state == Player.STATE_ENDED) maybeExtend(true);
+                // Sesi audio bisa berganti saat buffering/format berubah; pastikan efek selalu terpasang & sesuai.
+                if (state == Player.STATE_READY) {
+                    if (eq == null) attachEq(player.getAudioSessionId()); else applyFx();
+                }
             }
 
             @Override
@@ -167,7 +171,13 @@ public class PlaybackService extends MediaSessionService {
     static int[] bands = {0, 0, 0, 0, 0};
     static int bassLv = 0, virtLv = 0, loudLv = 0, reverbPreset = 0;
 
+    private static int fxSession = C.AUDIO_SESSION_ID_UNSET;
+
     static void attachEq(int session) {
+        // Sesi 0 = keluaran global: efek di sana sering tidak kena ke pemutar kita. Tunggu sesi valid.
+        if (session == 0 || session == C.AUDIO_SESSION_ID_UNSET) return;
+        if (session == fxSession && eq != null) { applyFx(); return; }
+        fxSession = session;
         releaseFx();
         try { eq = new Equalizer(0, session); } catch (Throwable t) { eq = null; }
         try { bass = new BassBoost(0, session); } catch (Throwable t) { bass = null; }
@@ -201,6 +211,7 @@ public class PlaybackService extends MediaSessionService {
         loudLv = clamp(o.optInt("loud", loudLv));
         reverbPreset = Math.max(0, Math.min(6, o.optInt("reverb", reverbPreset)));
         if (o.has("karaoke")) KaraokeProcessor.enabled = o.optBoolean("karaoke", false);
+        if (o.has("karaokeStrength")) KaraokeProcessor.strength = (float) Math.max(0, Math.min(1, o.optDouble("karaokeStrength", 1)));
         if (player != null) {
             player.setSkipSilenceEnabled(o.optBoolean("skipSilence", false));
             if (eq == null) attachEq(player.getAudioSessionId()); else applyFx();
