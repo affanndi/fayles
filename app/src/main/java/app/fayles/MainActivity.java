@@ -572,6 +572,22 @@ public class MainActivity extends Activity {
         @JavascriptInterface public void next() { main.post(() -> { if (controller != null && controller.hasNextMediaItem()) controller.seekToNextMediaItem(); }); }
         @JavascriptInterface public void prev() { main.post(() -> { if (controller != null) controller.seekToPrevious(); }); }
         @JavascriptInterface public void skipTo(int i) { main.post(() -> { if (controller != null && i >= 0 && i < controller.getMediaItemCount()) { controller.seekTo(i, 0); controller.play(); } }); }
+        // --- sambungkan perangkat (Bluetooth / Cast ke layar) ---
+        @JavascriptInterface public void openBluetooth() {
+            main.post(() -> {
+                try { startActivity(new Intent(android.provider.Settings.ACTION_BLUETOOTH_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); }
+                catch (Exception e) { try { startActivity(new Intent(android.provider.Settings.ACTION_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); } catch (Exception ignored) { } }
+            });
+        }
+        @JavascriptInterface public void openCast() {
+            main.post(() -> {
+                try { startActivity(new Intent(android.provider.Settings.ACTION_CAST_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); }
+                catch (Exception e) {
+                    try { startActivity(new Intent("android.settings.WIFI_DISPLAY_SETTINGS").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); }
+                    catch (Exception e2) { try { startActivity(new Intent(android.provider.Settings.ACTION_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); } catch (Exception ignored) { } }
+                }
+            });
+        }
         @JavascriptInterface public void setRepeat(int mode) { main.post(() -> { if (controller != null) controller.setRepeatMode(mode == 2 ? Player.REPEAT_MODE_ONE : mode == 1 ? Player.REPEAT_MODE_ALL : Player.REPEAT_MODE_OFF); }); }
         @JavascriptInterface public void setShuffle(boolean on) { main.post(() -> { if (controller != null) controller.setShuffleModeEnabled(on); }); }
         @JavascriptInterface public void setSleep(double ms) { main.post(() -> PlaybackService.setSleep((long) ms)); }
