@@ -1,0 +1,12 @@
+{
+  "apk": {
+    "build": 105,
+    "sha": "9167205dbcf7f7bc38b426aea6fb9b74865de164",
+    "size": 3996580
+  },
+  "win": {
+    "build": 74,
+    "sha": "9167205dbcf7f7bc38b426aea6fb9b74865de164",
+    "size": 55294464
+  }
+}
