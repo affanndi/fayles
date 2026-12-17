@@ -1,0 +1,36 @@
+name: Stage verified Fayles downloads
+on:
+  push:
+    paths: ['.github/workflows/stage.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  stage:
+    if: github.repository == 'affanndi/fayles-distribution'
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Mirror only official installers and checksums
+        run: |
+          set -euo pipefail
+          for tag in pc-v2.74 v2.0.105; do
+            case "$tag" in
+              pc*) file=Fayles-V2-Setup.exe; sums=SHA256SUMS.txt; size=55294464 ;;
+              *) file=Fayles-V2-Android.apk; sums=$file.sha256; size=3996580 ;;
+            esac
+            mkdir "$tag"
+            cd "$tag"
+            gh release download "$tag" -R affanndi/fayles -p "$file" -p "$sums"
+            test "$(stat -c %s "$file")" = "$size"
+            hash=$(sha256sum "$file" | cut -d' ' -f1)
+            grep -iqF "$hash" "$sums"
+            echo "$hash  $file" > "$sums"
+            if ! gh release view "$tag" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+              gh release create "$tag" -R "$GITHUB_REPOSITORY" "$file" "$sums" -t "Fayles $tag" -n "Fayles Music"
+            fi
+            gh release download "$tag" -R "$GITHUB_REPOSITORY" -D verify -p "$file"
+            cmp "$file" "verify/$file"
+            cd ..
+          done
