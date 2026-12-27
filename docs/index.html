@@ -27,19 +27,21 @@ p{max-width:490px;margin:auto;color:#405071;font-size:19px;text-wrap:balance;lin
 const distributionRepo=location.pathname.startsWith('/fayles-distribution/')?'fayles-distribution':'fayles'
 const $=id=>document.getElementById(id),api='https://api.github.com/repos/affanndi/'+distributionRepo+'/'
 const platforms={
- apk:{pattern:/^v2\.0\.(\d+)$/,name:'Fayles-V2-Android.apk',min:85,prefix:'v2.0.'},
- win:{pattern:/^pc-v2\.(\d+)$/,name:'Fayles-V2-Setup.exe',min:64,prefix:'pc-v2.'}
+ apk:{pattern:/^v2\.0\.(\d+)$/,name:'Fayles-V2-Android.apk',min:105,prefix:'v2.0.'},
+ win:{pattern:/^pc-v2\.(\d+)$/,name:'Fayles-V2-Setup.exe',min:74,prefix:'pc-v2.'}
 }
 const root='https://github.com/affanndi/'+distributionRepo+'/releases/download/'
 function pick(releases,id){
  const spec=platforms[id]
  let best=null,number=spec.min-1
  for(const r of releases){
-  if(r.draft||r.prerelease||['main','master'].includes(r.target_commitish))continue
+  if(!r||r.draft||r.prerelease||!Array.isArray(r.assets))continue
   const match=spec.pattern.exec(r.tag_name)
   if(!match||Number(match[1])<=number)continue
-  const file=r.assets.find(a=>a.name===spec.name&&a.state==='uploaded'&&a.size>0&&a.browser_download_url===root+r.tag_name+'/'+spec.name)
-  number=Number(match[1]);best=file?[file,r.tag_name]:null
+  const asset=name=>r.assets.find(a=>a&&a.name===name&&a.state==='uploaded'&&a.size>0&&a.browser_download_url===root+r.tag_name+'/'+name)
+  const file=asset(spec.name),check=asset(id==='apk'?spec.name+'.sha256':'SHA256SUMS.txt')
+  if(!file||!check||check.size<64)continue
+  number=Number(match[1]);best=[file,r.tag_name]
  }
  return best
 }
